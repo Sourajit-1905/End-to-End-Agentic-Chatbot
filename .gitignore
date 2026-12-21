@@ -1,2 +1,5 @@
 myenv
 .github
+.env
+
+phases.txt
