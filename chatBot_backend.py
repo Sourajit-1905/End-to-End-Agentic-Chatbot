@@ -39,28 +39,28 @@ graph.add_edge('chat_node', END)
 
 chatbot = graph.compile(checkpointer=checkpoint)
 
-thread_id = "1"
+# thread_id = "1"
 
-config = {
-    'configurable' : {
-        'thread_id' : thread_id
-    }
-}
+# config = {
+#     'configurable' : {
+#         'thread_id' : thread_id
+#     }
+# }
 
-initial_state = {
-    'messages' : [HumanMessage(content="What is DBMS")]
-}
+# initial_state = {
+#     'messages' : [HumanMessage(content="What is DBMS")]
+# }
 
-response = chatbot.invoke(initial_state, config=config)
+# response = chatbot.invoke(initial_state, config=config)
 
-content = response['messages'][-1].content
+# content = response['messages'][-1].content
 
-if isinstance(content, list):
-    text = "".join(
-        block["text"] for block in content
-        if isinstance(block, dict) and block.get("type") == "text"
-    )
-else:
-    text = content
+# if isinstance(content, list):
+#     text = "".join(
+#         block["text"] for block in content
+#         if isinstance(block, dict) and block.get("type") == "text"
+#     )
+# else:
+#     text = content
 
-print("AI: ", text)
+# print("AI: ", text)
