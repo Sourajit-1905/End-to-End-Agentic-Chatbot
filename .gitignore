@@ -3,3 +3,6 @@ myenv
 .env
 
 phases.txt
+*.db*
+
+__pycache__

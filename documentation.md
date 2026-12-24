@@ -251,6 +251,57 @@ The LangGraph checkpointer automatically saves each conversation turn under its 
 - Integrate a persistent database to store conversation history.
 - Use a database-backed checkpointer to retain conversation states across application restarts.
 
+
 # Phase 6: Database Integration
+
+## Description
+
+`MemorySaver` stores conversation history in RAM, which is lost when the Streamlit application restarts.
+
+The `langgraph-checkpoint-sqlite` package replaces RAM-based storage with a local SQLite database file (`chatbot.db`), allowing conversations to persist across application restarts.
+
+## Workflow Architecture
+
+```mermaid
+flowchart LR
+    UI["Streamlit App"] --> BE["chatBot_backend.py"]
+    BE --> CP["SqliteSaver"]
+    CP <--> DB[("chatbot.db<br/>(Saved on Disk)")]
+```
+
+## Step 1: Install the SQLite Checkpointer Package
+
+Install the required package using PowerShell:
+
+```powershell
+pip install langgraph-checkpoint-sqlite
+```
+
+## Step 2: Update `chatBot_backend.py`
+
+- Replace `MemorySaver` with `SqliteSaver`.
+- Configure the SQLite database file (`chatbot.db`).
+- Add a helper function named `retrieve_all_threads()` to retrieve all previously saved thread IDs from the database.
+
+## Step 3: Update the Streamlit Frontend
+
+Previously, the sidebar was initialized with an empty list:
+
+```python
+st.session_state["chat_threads"] = []
+```
+
+Instead, import `retrieve_all_threads` from `chatBot_backend.py` and load the previously saved thread IDs when initializing the session.
+
+## Existing Functionality
+
+The following functionality remains unchanged:
+
+- `load_conversation(thread_id)`
+- `chatbot.get_state(...)`
+- `st.write_stream(...)`
+- New Chat functionality.
+
+This is possible because `SqliteSaver` follows the same checkpointer interface as `MemorySaver`.
 
 

@@ -2,10 +2,14 @@ from langgraph.graph import StateGraph, START, END
 
 from typing import TypedDict, Annotated
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langchain_core.messages import HumanMessage, BaseMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph.message import add_messages
 from dotenv import load_dotenv
+
+import sqlite3
+
 
 load_dotenv()
 
@@ -27,7 +31,13 @@ def chat_node(state:ChatState):
     #store response to messages
     return {'messages' : [response]}
 
-checkpoint = MemorySaver()
+
+conn = sqlite3.connect(database="chatbot.db", check_same_thread=False)
+
+
+checkpoint = SqliteSaver(conn)
+
+
 graph = StateGraph(ChatState)
 
 #add Nodes
@@ -38,6 +48,15 @@ graph.add_edge(START, 'chat_node')
 graph.add_edge('chat_node', END)
 
 chatbot = graph.compile(checkpointer=checkpoint)
+
+def get_all_threads():
+    all_threads = set()
+    for ckpt in checkpoint.list(None):
+        all_threads.add(ckpt.config['configurable']['thread_id'])
+
+    return list(all_threads)
+
+
 
 # thread_id = "1"
 

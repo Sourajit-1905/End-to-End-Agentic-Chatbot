@@ -1,4 +1,4 @@
-from chatBot_backend import chatbot
+from chatBot_backend import chatbot, get_all_threads
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
 
 import streamlit as st
@@ -23,6 +23,12 @@ def add_thread(thread_id):
     if thread_id not in st.session_state["chat_threads"]:
         st.session_state["chat_threads"].append(thread_id)
 
+        st.session_state["chat_names"][thread_id] = (
+            f"Chat {st.session_state['chat_counter']}"
+        )
+
+        st.session_state["chat_counter"] += 1
+
 
 def extract_text(content):
     """
@@ -46,7 +52,19 @@ if "thread_id" not in st.session_state:
 
 # Create an empty Chat Threads list in Session State
 if "chat_threads" not in st.session_state:
-    st.session_state["chat_threads"] = []
+    st.session_state["chat_threads"] = get_all_threads()
+
+# Store chat names
+if "chat_names" not in st.session_state:
+    st.session_state["chat_names"] = {}
+
+    # Assign names to previously saved chats
+    for i, thread_id in enumerate(st.session_state["chat_threads"], start=1):
+        st.session_state["chat_names"][thread_id] = f"Chat {i}"
+
+# Store the chat counter
+if "chat_counter" not in st.session_state:
+    st.session_state["chat_counter"] = len(st.session_state["chat_threads"]) + 1
 
 # Add the current thread to the conversation list
 add_thread(st.session_state["thread_id"])
@@ -94,50 +112,67 @@ def load_conversation(thread_id):
 
 for thread_id in st.session_state["chat_threads"][::-1]:
 
-    # Create one sidebar button for every conversation
-    if st.sidebar.button(str(thread_id), key=thread_id):
+    col1, col2 = st.sidebar.columns([4, 1])
+
+    # Create a button for each conversation
+    if col1.button(
+        st.session_state["chat_names"][thread_id],
+        key=thread_id,
+        use_container_width=True
+    ):
 
         # Set the selected thread as the current thread
         st.session_state["thread_id"] = thread_id
 
+        # Move the selected conversation to the top
+        st.session_state["chat_threads"].remove(thread_id)
+        st.session_state["chat_threads"].append(thread_id)
+
         # Load the messages saved under the selected thread
         messages = load_conversation(thread_id)
 
-        # Temporary list for converting LangChain messages
-        # into Streamlit's required message format
         temp_messages = []
 
-        # Loop through all saved messages
         for message in messages:
 
-            # Check whether the message was sent by the user
             if isinstance(message, HumanMessage):
                 role = "user"
 
-            # Check whether the message was sent by the AI
             elif isinstance(message, AIMessage):
                 role = "assistant"
 
-            # Ignore other message types, such as ToolMessage
             else:
                 continue
 
-            # Extract clean text from string or list-of-blocks content
             text = extract_text(message.content)
+
             if not text:
                 continue
 
-            # Convert the LangChain message into a dictionary
             temp_messages.append({
                 "role": role,
                 "content": text
             })
 
-        # Replace the current UI history with the selected conversation
+        # Replace the current UI history
         st.session_state["message_history"] = temp_messages
 
-        # Rerun the application to display the loaded messages
         st.rerun()
+
+    # Rename the conversation
+    with col2.popover("✏️"):
+
+        new_name = st.text_input(
+            "Rename Chat",
+            value=st.session_state["chat_names"][thread_id],
+            key=f"rename_{thread_id}"
+        )
+
+        if st.button("Save", key=f"save_{thread_id}"):
+
+            if new_name.strip():
+                st.session_state["chat_names"][thread_id] = new_name.strip()
+                st.rerun()
 
 
 # ---------------------------------------- Main Chat Interface ----------------------------------------------
