@@ -4,9 +4,142 @@ from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
 import streamlit as st
 import uuid
 
+import sqlite3
+import time
+
 
 # -------- Header of the ChatBot --------
 st.title("End-to-End Agentic Chatbot with LangGraph")
+
+# ---------------------------- Chat Metadata Database ----------------------------
+
+def db_query(query, params=(), fetch=None):
+    conn = sqlite3.connect("chatbot.db", timeout=30)
+
+    try:
+        cursor = conn.execute(query, params)
+
+        if fetch == "one":
+            result = cursor.fetchone()
+        elif fetch == "all":
+            result = cursor.fetchall()
+        else:
+            result = None
+
+        conn.commit()
+        return result
+
+    finally:
+        conn.close()
+
+
+# Store chat names and access order
+db_query("""
+    CREATE TABLE IF NOT EXISTS chat_metadata (
+        thread_id TEXT PRIMARY KEY,
+        chat_name TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        last_accessed REAL NOT NULL
+    )
+""")
+
+
+def get_chat_threads():
+    return db_query("""
+        SELECT thread_id, chat_name
+        FROM chat_metadata
+        ORDER BY last_accessed DESC, created_at DESC
+    """, fetch="all")
+
+
+def next_chat_name():
+
+    count = db_query(
+        "SELECT COUNT(*) FROM chat_metadata",
+        fetch="one"
+    )[0]
+
+    number = count + 1
+
+    while db_query(
+        "SELECT 1 FROM chat_metadata WHERE chat_name = ?",
+        (f"Chat {number}",),
+        fetch="one"
+    ):
+        number += 1
+
+    return f"Chat {number}"
+
+
+def create_chat(thread_id):
+
+    existing = db_query(
+        "SELECT 1 FROM chat_metadata WHERE thread_id = ?",
+        (thread_id,),
+        fetch="one"
+    )
+
+    if existing:
+        return
+
+    now = time.time()
+
+    db_query("""
+        INSERT INTO chat_metadata
+        (thread_id, chat_name, created_at, last_accessed)
+        VALUES (?, ?, ?, ?)
+    """, (thread_id, next_chat_name(), now, now))
+
+
+def touch_chat(thread_id):
+
+    db_query("""
+        UPDATE chat_metadata
+        SET last_accessed = ?
+        WHERE thread_id = ?
+    """, (time.time(), thread_id))
+
+
+def rename_chat(thread_id, new_name):
+
+    db_query("""
+        UPDATE chat_metadata
+        SET chat_name = ?
+        WHERE thread_id = ?
+    """, (new_name, thread_id))
+
+
+def sync_existing_threads():
+
+    existing_ids = {
+        row[0] for row in db_query(
+            "SELECT thread_id FROM chat_metadata",
+            fetch="all"
+        )
+    }
+
+    # Import conversations saved before metadata was introduced
+    now = time.time()
+
+    for index, thread_id in enumerate(get_all_threads()):
+
+        if thread_id not in existing_ids:
+
+            chat_time = now - index
+
+            db_query("""
+                INSERT INTO chat_metadata
+                (thread_id, chat_name, created_at, last_accessed)
+                VALUES (?, ?, ?, ?)
+            """, (
+                thread_id,
+                next_chat_name(),
+                chat_time,
+                chat_time
+            ))
+
+            existing_ids.add(thread_id)
+
 
 
 def generate_thread_id():
@@ -16,18 +149,7 @@ def generate_thread_id():
     return str(uuid.uuid4())
 
 
-def add_thread(thread_id):
-    """
-    Adds a new Thread ID to the conversation list.
-    """
-    if thread_id not in st.session_state["chat_threads"]:
-        st.session_state["chat_threads"].append(thread_id)
-
-        st.session_state["chat_names"][thread_id] = (
-            f"Chat {st.session_state['chat_counter']}"
-        )
-
-        st.session_state["chat_counter"] += 1
+ 
 
 
 def extract_text(content):
@@ -42,46 +164,111 @@ def extract_text(content):
     return content
 
 
-# Create an empty Message History list in Session State
-if "message_history" not in st.session_state:
-    st.session_state["message_history"] = []
+def load_conversation(thread_id):
 
-# Create a thread ID when the app runs for the first time
+    state = chatbot.get_state(
+        config={
+            "configurable": {
+                "thread_id": thread_id
+            }
+        }
+    )
+
+    return state.values.get("messages", [])
+
+
+def format_message_history(messages):
+
+    temp_messages = []
+
+    for message in messages:
+
+        if isinstance(message, HumanMessage):
+            role = "user"
+
+        elif isinstance(message, AIMessage):
+            role = "assistant"
+
+        else:
+            continue
+
+        text = extract_text(message.content)
+
+        if text:
+            temp_messages.append({
+                "role": role,
+                "content": text
+            })
+
+    return temp_messages
+
+
+# ---------------------------- Initialize Chat Session ----------------------------
+
+# Import previously saved conversations
+sync_existing_threads()
+
+
+# Restore the active conversation
 if "thread_id" not in st.session_state:
-    st.session_state["thread_id"] = generate_thread_id()
 
-# Create an empty Chat Threads list in Session State
-if "chat_threads" not in st.session_state:
-    st.session_state["chat_threads"] = get_all_threads()
+    requested_thread_id = st.query_params.get("thread_id")
 
-# Store chat names
-if "chat_names" not in st.session_state:
-    st.session_state["chat_names"] = {}
+    available_threads = get_chat_threads()
 
-    # Assign names to previously saved chats
-    for i, thread_id in enumerate(st.session_state["chat_threads"], start=1):
-        st.session_state["chat_names"][thread_id] = f"Chat {i}"
+    available_ids = {
+        thread_id for thread_id, _ in available_threads
+    }
 
-# Store the chat counter
-if "chat_counter" not in st.session_state:
-    st.session_state["chat_counter"] = len(st.session_state["chat_threads"]) + 1
+    if requested_thread_id in available_ids:
 
-# Add the current thread to the conversation list
-add_thread(st.session_state["thread_id"])
+        active_thread_id = requested_thread_id
+
+    elif available_threads:
+
+        active_thread_id = available_threads[0][0]
+
+    else:
+
+        active_thread_id = generate_thread_id()
+        create_chat(active_thread_id)
+
+    st.session_state["thread_id"] = active_thread_id
+
+    st.query_params["thread_id"] = active_thread_id
+
+    touch_chat(active_thread_id)
+
+
+# Ensure the active chat has metadata
+create_chat(st.session_state["thread_id"])
+
+st.query_params["thread_id"] = st.session_state["thread_id"]
+
+
+# Restore message history after browser refresh
+if "message_history" not in st.session_state:
+
+    st.session_state["message_history"] = format_message_history(
+        load_conversation(st.session_state["thread_id"])
+    )
 
 
 # ---------------------------- Sidebar To Store Conversations -------------------------------
 
 def reset_chat():
-    """
-    Creates a new chat with a unique thread.
-    """
-    # Generate and assign a new thread_id
-    st.session_state["thread_id"] = generate_thread_id()
-    add_thread(st.session_state["thread_id"])
 
-    # Clear the current UI
+    new_thread_id = generate_thread_id()
+
+    create_chat(new_thread_id)
+
+    st.session_state["thread_id"] = new_thread_id
+
     st.session_state["message_history"] = []
+
+    st.query_params["thread_id"] = new_thread_id
+
+    touch_chat(new_thread_id)
 
 
 st.sidebar.title("Chat History")
@@ -110,70 +297,50 @@ def load_conversation(thread_id):
     return state.values.get("messages", [])
 
 
-for thread_id in st.session_state["chat_threads"][::-1]:
+# ------- Show Chat History in Recently Accessed Order -------
+
+for thread_id, chat_name in get_chat_threads():
 
     col1, col2 = st.sidebar.columns([4, 1])
 
-    # Create a button for each conversation
+    # Open conversation
     if col1.button(
-        st.session_state["chat_names"][thread_id],
-        key=thread_id,
+        chat_name,
+        key=f"open_{thread_id}",
         use_container_width=True
     ):
 
-        # Set the selected thread as the current thread
         st.session_state["thread_id"] = thread_id
 
-        # Move the selected conversation to the top
-        st.session_state["chat_threads"].remove(thread_id)
-        st.session_state["chat_threads"].append(thread_id)
+        st.query_params["thread_id"] = thread_id
 
-        # Load the messages saved under the selected thread
+        # Update recently accessed order
+        touch_chat(thread_id)
+
         messages = load_conversation(thread_id)
 
-        temp_messages = []
-
-        for message in messages:
-
-            if isinstance(message, HumanMessage):
-                role = "user"
-
-            elif isinstance(message, AIMessage):
-                role = "assistant"
-
-            else:
-                continue
-
-            text = extract_text(message.content)
-
-            if not text:
-                continue
-
-            temp_messages.append({
-                "role": role,
-                "content": text
-            })
-
-        # Replace the current UI history
-        st.session_state["message_history"] = temp_messages
+        st.session_state["message_history"] = (
+            format_message_history(messages)
+        )
 
         st.rerun()
 
-    # Rename the conversation
+    # Rename conversation
     with col2.popover("✏️"):
 
         new_name = st.text_input(
             "Rename Chat",
-            value=st.session_state["chat_names"][thread_id],
+            value=chat_name,
             key=f"rename_{thread_id}"
         )
 
         if st.button("Save", key=f"save_{thread_id}"):
 
             if new_name.strip():
-                st.session_state["chat_names"][thread_id] = new_name.strip()
-                st.rerun()
 
+                rename_chat(thread_id, new_name.strip())
+
+                st.rerun()
 
 # ---------------------------------------- Main Chat Interface ----------------------------------------------
 
@@ -235,5 +402,9 @@ if user_input:
         "content": ai_message
     })
 
+    # Update recently accessed order
+    touch_chat(st.session_state["thread_id"])
+
+    st.rerun()
 
 

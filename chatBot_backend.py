@@ -50,12 +50,20 @@ graph.add_edge('chat_node', END)
 chatbot = graph.compile(checkpointer=checkpoint)
 
 def get_all_threads():
-    all_threads = set()
+
+    all_threads = []
+    seen_threads = set()
+
     for ckpt in checkpoint.list(None):
-        all_threads.add(ckpt.config['configurable']['thread_id'])
 
-    return list(all_threads)
+        thread_id = ckpt.config['configurable']['thread_id']
 
+        if thread_id not in seen_threads:
+
+            seen_threads.add(thread_id)
+            all_threads.append(thread_id)
+
+    return all_threads
 
 
 # thread_id = "1"
