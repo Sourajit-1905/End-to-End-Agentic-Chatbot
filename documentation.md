@@ -252,6 +252,8 @@ The LangGraph checkpointer automatically saves each conversation turn under its 
 - Use a database-backed checkpointer to retain conversation states across application restarts.
 
 
+
+
 # Phase 6: Database Integration
 
 ## Description
@@ -304,6 +306,69 @@ The following functionality remains unchanged:
 
 This is possible because `SqliteSaver` follows the same checkpointer interface as `MemorySaver`.
 
+## Problem
 
-# Phase 7: Monitoring and Observability
+- LLMs are trained on existing datasets and have limited knowledge of real-time or recently updated information.
+- LLMs cannot independently fetch external data or perform external operations without access to additional tools.
 
+## Solution
+
+- Implement **tool calling** in LangGraph.
+- Allow the chatbot to use external tools to retrieve up-to-date information and perform specific operations.
+
+
+# Phase 7: Tool Calling in LangGraph
+
+## Description
+
+In Agentic AI, tools are external functions, APIs, databases, or services that an AI agent can use to perform actions beyond generating text.
+
+A normal LLM can only respond based on its knowledge and the information provided in the prompt. An AI agent with tools can search, calculate, retrieve data, execute code, update databases, or interact with other systems.
+
+## Simple Example
+
+Suppose a user asks:
+
+> What is the current weather in Texas?
+
+The agent does not know the live weather by itself. It can call a weather tool:
+
+```python
+get_weather(city="Texas")
+```
+
+The tool returns the current weather, and the agent uses that result to answer the user.
+
+## Common Tools in Agentic AI
+
+| Tool | Purpose |
+|---|---|
+| Web Search Tool | Searches for current information. |
+| Calculator Tool | Performs accurate mathematical calculations. |
+| Database Tool | Reads or writes data. |
+| RAG Retriever Tool | Searches documents or vector databases. |
+| Python Tool | Executes code and analyzes data. |
+| Email Tool | Reads, drafts, or sends emails. |
+| Calendar Tool | Checks availability or creates events. |
+| API Tool | Communicates with services such as weather, finance, CRM, or payment systems. |
+| Custom Business Tools | Creates tickets, checks inventory, generates reports, or updates customer records. |
+
+## How Tool Calling Works
+
+The typical workflow is:
+
+1. The user gives a request.
+2. The agent understands the goal.
+3. The agent decides whether a tool is required.
+4. The agent selects the appropriate tool.
+5. The agent generates the tool arguments.
+6. The tool executes the action.
+7. The result is returned to the agent.
+8. The agent produces the final response.
+
+## Integrated Tools
+
+- Calculator
+- Internet Search
+- Stock Price
+- Weather API
