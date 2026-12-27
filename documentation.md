@@ -372,3 +372,91 @@ The typical workflow is:
 - Internet Search
 - Stock Price
 - Weather API
+
+## Problem
+
+- The chatbot can use tools to retrieve live information, but it cannot yet answer questions from a private document collection.
+- The LLM may generate an answer without enough evidence when the user asks about a specific document.
+
+## Solution
+
+- Integrate a **RAG retriever tool** into the LangGraph workflow.
+- Let the agent decide when a question requires information from the document collection.
+- Retrieve relevant passages and pass them to the LLM as context for the final response.
+
+
+# Phase 8: RAG Tool Implementation
+
+## Description
+
+Retrieval-Augmented Generation (RAG) allows the chatbot to answer questions using information retrieved from external documents.
+
+Unlike web search, which looks for information on the internet, a RAG tool searches a selected collection of documents. This is useful when the user asks about project documentation, internal notes, or other material the LLM may not have seen during training.
+
+
+## How RAG Works
+
+RAG has two main stages: document indexing and query-time retrieval.
+
+### 1. Document Indexing
+
+- Load the source documents.
+- Split the documents into smaller passages called **chunks**.
+- Convert each chunk into a numerical representation called an **embedding**.
+- Store the embeddings, text, and source metadata in a vector database.
+
+### 2. Query-Time Retrieval
+
+- Convert the user's question into an embedding using the same embedding model.
+- Search the vector database for chunks that are semantically similar to the question.
+- Return the most relevant chunks to the agent.
+- Use the retrieved context to generate an answer.
+
+## Workflow Architecture
+
+```mermaid
+flowchart TD
+    subgraph Indexing["Document Indexing"]
+        D["Source Documents"] --> C["Split into Chunks"]
+        C --> E["Generate Embeddings"]
+        E --> V[("Vector Database")]
+    end
+
+    subgraph Retrieval["Query-Time Retrieval"]
+        U["User Question"] --> A["LangGraph Agent"]
+        A --> T["RAG Tool"]
+        T --> Q["Embed the Question"]
+        Q --> S["Similarity Search"]
+        S --> R["Retrieve Relevant Chunks"]
+        R --> A
+        A --> F["Final Response"]
+    end
+
+    V --> S
+```
+
+## Tool Calling in LangGraph
+
+1. The user asks a question.
+2. The agent determines whether the question requires information from the document collection.
+3. If retrieval is needed, the agent calls the RAG tool with a search query.
+4. The tool returns relevant passages and their source metadata.
+5. The agent uses the retrieved passages to answer the question.
+
+If the retrieved passages do not contain enough information, the chatbot should say so rather than invent an answer.
+
+## Example
+
+Suppose the user asks:
+
+> What are the steps for setting up the chatbot locally?
+
+The agent can call the RAG tool to search the project documentation. If the retrieved passages contain the setup instructions, the agent can summarize them in order and identify the source document.
+
+## Benefits of RAG
+
+- **Document-based answers:** Uses information from the selected document collection.
+- **Semantic search:** Finds relevant passages even when the question uses different wording.
+- **Easier updates:** Documents can be re-indexed without retraining the LLM.
+- **Source traceability:** Source metadata can help users verify the answer.
+- **Tool integration:** The agent can choose between document retrieval and the other tools available in the LangGraph workflow.
