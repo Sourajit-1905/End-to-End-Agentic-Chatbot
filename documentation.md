@@ -460,3 +460,239 @@ The agent can call the RAG tool to search the project documentation. If the retr
 - **Easier updates:** Documents can be re-indexed without retraining the LLM.
 - **Source traceability:** Source metadata can help users verify the answer.
 - **Tool integration:** The agent can choose between document retrieval and the other tools available in the LangGraph workflow.
+
+
+## Problem
+
+- Users can create multiple independent conversations but cannot delete them.
+- Unnecessary conversations continue to accumulate in the sidebar.
+- All conversation checkpoints remain stored in `chatbot.db`, even when they are no longer needed.
+- Removing a chat from the sidebar alone does not permanently delete its stored conversation history.
+- Deleted conversations must not reappear after refreshing or restarting the application.
+
+## Solution
+
+- Add a delete button for each conversation in the Streamlit sidebar.
+- Implement a backend function to delete conversations using their unique `thread_id`.
+- Remove all associated checkpoints and pending writes from the SQLite database.
+- Update Streamlit's session state after successful deletion.
+- Handle deletion of both active and inactive conversations.
+- Automatically switch to another available conversation or initialize a new chat when the active conversation is deleted.
+
+
+
+
+# Phase 9: Delete Chat Feature
+
+## Description
+
+Implemented a chat deletion feature in the Streamlit chatbot to allow users to permanently remove unwanted conversations from the SQLite database.
+
+Previously, users could create new chats, switch between conversations, and retrieve previous chat histories using unique `thread_id` values. However, there was no functionality to delete existing conversations.
+
+This feature extends the existing multithreading and database integration architecture, allowing users to manage their conversation history directly from the sidebar, similar to ChatGPT or Gemini.
+
+
+## Workflow Architecture
+
+```mermaid
+flowchart TD
+    A["User Selects Delete Chat"] --> B["Identify Conversation thread_id"]
+    B --> C["Call Backend Delete Function"]
+    C --> D["Delete Associated SQLite Records"]
+    D --> E{"Deletion Successful?"}
+
+    E -->|Yes| F["Remove thread_id from Session State"]
+    E -->|No| G["Display Error Message"]
+
+    F --> H{"Was the Deleted Chat Active?"}
+
+    H -->|No| I["Keep Current Conversation"]
+    H -->|Yes| J{"Other Chats Available?"}
+
+    J -->|Yes| K["Load Another Saved Conversation"]
+    J -->|No| L["Initialize New Chat"]
+
+    I --> M["Refresh Streamlit UI"]
+    K --> M
+    L --> M
+```
+
+## How Chat Deletion Works
+
+Each conversation in the chatbot is identified by a unique `thread_id`. LangGraph uses this identifier to store and retrieve conversation checkpoints through `SqliteSaver`.
+
+To permanently delete a conversation, all database records associated with that particular `thread_id` must be removed.
+
+The deletion process must also synchronize the frontend session state with the backend database to prevent deleted conversations from appearing again.
+
+## Step 1: Update `chatBot_backend.py`
+
+- Implement a helper function named `delete_thread(thread_id)`.
+- Accept the unique conversation identifier as a parameter.
+- Delete all checkpoints associated with the specified `thread_id`.
+- Delete associated checkpoint writes.
+- Commit the database transaction after successful deletion.
+- Return a success or failure status to the frontend.
+
+### Example Function Signature
+
+```python
+def delete_thread(thread_id: str):
+    ...
+```
+
+## Step 2: Delete Conversation Records from SQLite
+
+LangGraph's SQLite checkpointer stores conversation state across multiple database tables.
+
+The primary tables involved in conversation deletion are:
+
+| Table | Purpose |
+|---|---|
+| `checkpoints` | Stores snapshots of the graph state for each conversation. |
+| `writes` | Stores intermediate and pending writes associated with checkpoints. |
+
+Delete records from both tables using the corresponding `thread_id`.
+
+### SQL Queries
+
+```sql
+DELETE FROM writes
+WHERE thread_id = ?;
+
+DELETE FROM checkpoints
+WHERE thread_id = ?;
+```
+
+Use parameterized SQL queries to safely pass the `thread_id` to the database.
+
+Both deletion operations should be performed within a single transaction to prevent partially deleted conversations.
+
+## Step 3: Update the Streamlit Sidebar
+
+Add a delete button beside each existing conversation in the sidebar.
+
+### Example Sidebar Layout
+
+```text
++--------------------------+
+|       + New Chat         |
+|--------------------------|
+| Chat 1                X  |
+| Chat 2                X  |
+| Chat 3                X  |
+| Chat 4                X  |
++--------------------------+
+```
+
+When the user clicks the delete button:
+
+- Identify the corresponding `thread_id`.
+- Call `delete_thread(thread_id)` from the backend.
+- Remove the deleted thread from `st.session_state["chat_threads"]`.
+- Update the active conversation if necessary.
+- Refresh the Streamlit application using `st.rerun()`.
+
+## Step 4: Handle Active Chat Deletion
+
+When the currently active conversation is deleted, the chatbot must update the displayed conversation history.
+
+### Case 1: Deleting an Inactive Chat
+
+- Delete the selected conversation from the database.
+- Remove its thread ID from the sidebar.
+- Keep the currently active conversation unchanged.
+- Preserve the current `message_history`.
+
+### Case 2: Deleting the Active Chat
+
+- Delete the active conversation from the database.
+- Remove its thread ID from the sidebar.
+- Select another available conversation.
+- Retrieve its saved state using `chatbot.get_state(...)`.
+- Load its messages into `message_history`.
+
+### Case 3: Deleting the Last Remaining Chat
+
+- Delete the final conversation from the database.
+- Clear the stored conversation history in Streamlit's session state.
+- Generate a new unique `thread_id` using `uuid.uuid4()`.
+- Initialize an empty conversation.
+
+## Step 5: Synchronize Session State
+
+The following Streamlit session state variables must remain synchronized with the database:
+
+| Session State Variable | Purpose |
+|---|---|
+| `chat_threads` | Stores the list of available conversation thread IDs. |
+| `thread_id` | Identifies the currently active conversation. |
+| `message_history` | Stores the messages displayed in the active conversation. |
+
+After successful deletion, refresh the application to reflect the updated conversation list.
+
+```python
+st.rerun()
+```
+
+## Step 6: Handle Edge Cases
+
+- Prevent errors when attempting to delete a conversation that no longer exists.
+- Ensure deleting one conversation does not affect other conversations.
+- Handle database exceptions without crashing the Streamlit application.
+- Prevent deleted conversations from being retrieved during application startup.
+- Ensure the chatbot remains functional when no saved conversations exist.
+- Optionally, request confirmation before permanently deleting a conversation.
+
+## Files Modified
+
+### 1. `chatBot_backend.py`
+
+- Add the `delete_thread()` helper function.
+- Implement SQLite conversation deletion.
+- Handle database transactions and exceptions.
+
+### 2. `app.py`
+
+- Add a delete button for each conversation in the sidebar.
+- Integrate the backend deletion function.
+- Update session state after deletion.
+- Handle active and inactive conversation deletion.
+- Refresh the user interface after successful deletion.
+
+### 3. `chatbot.db`
+
+- Remove all checkpoint records and associated writes belonging to the deleted conversation.
+- Preserve all unrelated conversation records.
+
+## Existing Functionality
+
+The following existing features remain unchanged:
+
+- Creating a new chat.
+- Switching between existing conversations.
+- Retrieving saved conversations using `retrieve_all_threads()`.
+- Loading conversation history using `chatbot.get_state(...)`.
+- Token-by-token streaming using `st.write_stream(...)`.
+- LangGraph tool calling.
+- RAG-based document retrieval.
+- SQLite-backed conversation persistence.
+
+## Expected Outcome
+
+- Users can permanently delete individual conversations.
+- Deleted chats no longer appear in the sidebar.
+- Deleted conversations do not reappear after refreshing or restarting the application.
+- Other conversations remain unaffected.
+- The chatbot automatically handles active chat deletion.
+- The frontend and backend remain synchronized.
+
+## Benefits
+
+- **Conversation Management:** Allows users to manage their saved chat history.
+- **Persistent Deletion:** Permanently removes unwanted conversation records from the database.
+- **Improved User Experience:** Keeps the sidebar organized and clutter-free.
+- **Database Maintenance:** Prevents unnecessary accumulation of conversation checkpoints.
+- **State Consistency:** Maintains synchronization between Streamlit and SQLite.
+- **Scalability:** Establishes a foundation for additional conversation management features.

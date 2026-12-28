@@ -6,6 +6,7 @@ from chatbot.ui.streaming import stream_ai_response
 
 MAX_ATTACHMENT_CHARS = 1000000
 
+
 def render_chat_history():
     """Render previously saved messages."""
 
@@ -25,7 +26,8 @@ def handle_chat_input():
         key="main_chat_input",
     )
 
-    if not chat_prompt: return
+    if not chat_prompt:
+        return
 
     user_text = chat_prompt.text.strip()
     uploaded_files = chat_prompt.files
@@ -53,7 +55,8 @@ def handle_chat_input():
 
                 st.warning(
                     f"Content from {uploaded_file.name} was "
-                    "truncated to fit the attachment context limit.")
+                    "truncated to fit the attachment context limit."
+                )
 
             attachment_contexts.append(
                 f"""
@@ -67,8 +70,6 @@ DOCUMENT: {uploaded_file.name}
 
         except Exception as error:
             st.error(f"Could not read {uploaded_file.name}: {error}")
-
-
 
     # Validate User Input
 
@@ -101,7 +102,7 @@ DOCUMENT: {uploaded_file.name}
         display_message += (
             "\n\n**Attachments:** "
             + ", ".join(
-                f"📎 {name}"
+                f"`{name}`"
                 for name in attachment_names
             )
         )
@@ -175,4 +176,3 @@ DOCUMENT: {uploaded_file.name}
     )
 
     st.rerun()
-
