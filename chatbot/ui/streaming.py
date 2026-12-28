@@ -35,51 +35,36 @@ def stream_ai_response(progress, user_message, thread_id):
         stream_mode=["messages", "updates"],
     ):
 
-        # --------------------------------------------------
         # 1. Stream LLM Response Tokens
-        # --------------------------------------------------
 
         if stream_mode == "messages":
-
             message_chunk, metadata = chunk
 
             # Only display responses from the chat node.
-            if metadata.get("langgraph_node") != "chat_node":
-                continue
+            if metadata.get("langgraph_node") != "chat_node": continue
 
             # Do not display tool execution messages.
-            if not isinstance(message_chunk, AIMessage):
-                continue
+            if not isinstance(message_chunk, AIMessage): continue
 
             text = extract_text(message_chunk.content)
 
-            if text:
-                yield text
+            if text: yield text
 
-        # --------------------------------------------------
         # 2. Monitor LangGraph Updates
-        # --------------------------------------------------
 
         elif stream_mode == "updates":
-
             for node_name, node_update in chunk.items():
-
                 messages = node_update.get("messages", [])
 
-                # --------------------------------------------------
                 # Chat Node: Detect Tool Selection
-                # --------------------------------------------------
 
                 if node_name == "chat_node":
-
                     for message in messages:
 
                         if isinstance(message, AIMessage):
 
                             for tool_call in message.tool_calls:
-
                                 tool_name = tool_call["name"]
-
                                 tool_args = tool_call.get(
                                     "args",
                                     {},
@@ -102,50 +87,41 @@ def stream_ai_response(progress, user_message, thread_id):
                                 if isinstance(tool_args, dict):
 
                                     if tool_name == "rag_tool":
-
                                         progress.write(
                                             "**Document query:** "
                                             f"{tool_args.get('query', '')}"
                                         )
 
                                     elif "query" in tool_args:
-
                                         progress.write(
                                             "**Search query:** "
                                             f"{tool_args['query']}"
                                         )
 
                                     elif "expression" in tool_args:
-
                                         progress.write(
                                             "**Expression:** "
                                             f"`{tool_args['expression']}`"
                                         )
 
                                     elif "symbol" in tool_args:
-
                                         progress.write(
                                             "**Stock symbol:** "
                                             f"`{tool_args['symbol']}`"
                                         )
 
                                     elif "location" in tool_args:
-
                                         progress.write(
                                             "**Location:** "
                                             f"{tool_args['location']}"
                                         )
 
-                # --------------------------------------------------
                 # Tool Node: Detect Tool Completion
-                # --------------------------------------------------
 
                 elif node_name == "tools":
-
                     for message in messages:
 
                         if isinstance(message, ToolMessage):
-
                             tool_name = (
                                 message.name or "Unknown Tool"
                             )
@@ -171,8 +147,13 @@ def stream_ai_response(progress, user_message, thread_id):
 
                             # Display RAG sources.
                             elif tool_name == "rag_tool":
-
                                 display_rag_sources(
                                     progress,
                                     message,
                                 )
+
+
+
+
+
+

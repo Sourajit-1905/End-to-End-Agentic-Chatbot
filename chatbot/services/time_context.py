@@ -3,7 +3,6 @@ from zoneinfo import ZoneInfo
 
 
 def get_current_datetime_context():
-
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
 
     return f"""

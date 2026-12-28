@@ -3,7 +3,7 @@ from langchain_core.messages import (
     AIMessage,
 )
 
-from chatbot.graph import chatbot
+from chatbot.graph import chatbot, checkpoint
 
 
 def extract_text(content):
@@ -12,7 +12,6 @@ def extract_text(content):
     """
 
     if isinstance(content, list):
-
         return "".join(
             block["text"]
             for block in content
@@ -38,19 +37,14 @@ def load_conversation(thread_id):
 
 
 def format_message_history(messages):
-
     formatted_messages = []
 
     for message in messages:
+        if isinstance(message, HumanMessage): role = "user"
 
-        if isinstance(message, HumanMessage):
-            role = "user"
+        elif isinstance(message, AIMessage): role = "assistant"
 
-        elif isinstance(message, AIMessage):
-            role = "assistant"
-
-        else:
-            continue
+        else: continue
 
         text = extract_text(message.content)
 
@@ -59,7 +53,6 @@ def format_message_history(messages):
 
         # Restore attachment filenames in chat history.
         if role == "user":
-
             file_names = message.additional_kwargs.get(
                 "attached_file_names",
                 [],
@@ -80,3 +73,26 @@ def format_message_history(messages):
         })
 
     return formatted_messages
+
+def delete_conversation_checkpoint(thread_id):
+    """
+    Permanently delete all LangGraph checkpoints
+    associated with a conversation.
+    """
+
+    delete_method = getattr(
+        checkpoint,
+        "delete_thread",
+        None,
+    )
+
+    if not callable(delete_method):
+        raise RuntimeError(
+            "Your installed LangGraph SQLite checkpointer "
+            "does not support delete_thread(). "
+            "Update langgraph-checkpoint-sqlite."
+        )
+
+    delete_method(thread_id)
+
+    

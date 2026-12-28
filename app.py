@@ -64,7 +64,6 @@ def initialize_session():
 
 
 def main():
-
     st.set_page_config(
         page_title="Agentic Chatbot",
         page_icon="🤖",
@@ -89,3 +88,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

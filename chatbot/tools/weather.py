@@ -2,7 +2,6 @@ import os
 import requests
 
 from typing import Any
-
 from langchain_core.tools import tool
 
 
@@ -26,11 +25,8 @@ def get_current_weather(location: str) -> str:
         )
 
     try:
-
         # Step 1: Geocode the location.
-        geocoding_url = (
-            "https://api.openweathermap.org/geo/1.0/direct"
-        )
+        geocoding_url = ("https://api.openweathermap.org/geo/1.0/direct")
 
         geocoding_params = {
             "q": location,
@@ -45,7 +41,6 @@ def get_current_weather(location: str) -> str:
         )
 
         geo_response.raise_for_status()
-
         locations: list[dict[str, Any]] = geo_response.json()
 
         if not locations:
@@ -59,9 +54,7 @@ def get_current_weather(location: str) -> str:
         state = locations[0].get("state", "")
 
         # Step 2: Fetch current weather.
-        weather_url = (
-            "https://api.openweathermap.org/data/2.5/weather"
-        )
+        weather_url = ("https://api.openweathermap.org/data/2.5/weather")
 
         weather_params = {
             "lat": latitude,
@@ -77,7 +70,6 @@ def get_current_weather(location: str) -> str:
         )
 
         weather_response.raise_for_status()
-
         weather_data = weather_response.json()
 
         temperature = weather_data["main"]["temp"]
@@ -101,11 +93,9 @@ def get_current_weather(location: str) -> str:
 
         location_parts = [resolved_name]
 
-        if state:
-            location_parts.append(state)
+        if state: location_parts.append(state)
 
-        if country:
-            location_parts.append(country)
+        if country: location_parts.append(country)
 
         display_location = ", ".join(location_parts)
 
@@ -127,7 +117,6 @@ def get_current_weather(location: str) -> str:
         )
 
     except requests.HTTPError as error:
-
         status_code = (
             error.response.status_code
             if error.response
@@ -135,9 +124,7 @@ def get_current_weather(location: str) -> str:
         )
 
         if status_code == 401:
-            return (
-                "The OpenWeather API key is invalid or inactive."
-            )
+            return ("The OpenWeather API key is invalid or inactive.")
 
         return f"Weather API returned an HTTP error: {status_code}"
 

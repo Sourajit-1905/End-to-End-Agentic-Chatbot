@@ -41,6 +41,7 @@ def get_rag_retriever():
     )
 
 
+
 @tool
 def rag_tool(query: str) -> str:
     """
@@ -54,9 +55,7 @@ def rag_tool(query: str) -> str:
     """
 
     try:
-
         retriever = get_rag_retriever()
-
         documents = retriever.invoke(query)
 
         if not documents:
@@ -68,7 +67,6 @@ def rag_tool(query: str) -> str:
         formatted_documents = []
 
         for index, document in enumerate(documents, start=1):
-
             source = document.metadata.get(
                 "source",
                 "Unknown source",
@@ -77,10 +75,8 @@ def rag_tool(query: str) -> str:
             # PyPDFLoader uses zero-based page numbering.
             page = document.metadata.get("page", None)
 
-            if isinstance(page, int):
-                page += 1
-            else:
-                page = "Unknown"
+            if isinstance(page, int): page += 1
+            else: page = "Unknown"
 
             source_name = Path(str(source)).name
 
@@ -100,3 +96,5 @@ def rag_tool(query: str) -> str:
             "RAG retrieval failed. "
             f"Error: {type(error).__name__}: {error}"
         )
+
+

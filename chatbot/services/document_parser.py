@@ -11,53 +11,32 @@ def extract_uploaded_file(uploaded_file):
 
     extension = file_name.lower().split(".")[-1]
 
-    # --------------------------------------------------
     # PDF
-    # --------------------------------------------------
-
     if extension == "pdf":
-
-        reader = PdfReader(
-            io.BytesIO(file_bytes)
-        )
-
+        reader = PdfReader(io.BytesIO(file_bytes))
         pages = []
 
         for page_number, page in enumerate(
             reader.pages,
             start=1,
         ):
-
             page_text = page.extract_text() or ""
 
             if page_text.strip():
-
-                pages.append(
-                    f"[PAGE {page_number}]\n{page_text}"
-                )
+                pages.append(f"[PAGE {page_number}]\n{page_text}")
 
         extracted_text = "\n\n".join(pages)
 
-    # --------------------------------------------------
     # TXT
-    # --------------------------------------------------
-
     elif extension == "txt":
-
         extracted_text = file_bytes.decode(
             "utf-8-sig",
             errors="replace",
         )
 
-    # --------------------------------------------------
     # DOCX
-    # --------------------------------------------------
-
     elif extension == "docx":
-
-        document = Document(
-            io.BytesIO(file_bytes)
-        )
+        document = Document(io.BytesIO(file_bytes))
 
         paragraphs = [
             paragraph.text
@@ -68,7 +47,6 @@ def extract_uploaded_file(uploaded_file):
         tables = []
 
         for table in document.tables:
-
             for row in table.rows:
 
                 tables.append(
@@ -78,18 +56,12 @@ def extract_uploaded_file(uploaded_file):
                     )
                 )
 
-        extracted_text = "\n".join(
-            paragraphs + tables
-        )
+        extracted_text = "\n".join(paragraphs + tables)
 
     else:
-        raise ValueError(
-            f"Unsupported file format: {extension}"
-        )
+        raise ValueError(f"Unsupported file format: {extension}")
 
     if not extracted_text.strip():
-        raise ValueError(
-            f"No readable text found in {file_name}"
-        )
+        raise ValueError(f"No readable text found in {file_name}")
 
     return extracted_text

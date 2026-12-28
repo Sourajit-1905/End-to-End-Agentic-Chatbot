@@ -17,7 +17,6 @@ def calculator(expression: str) -> str:
     """
 
     try:
-
         allowed = {
             "math": math,
             "abs": abs,
@@ -37,3 +36,5 @@ def calculator(expression: str) -> str:
 
     except Exception as error:
         return f"Calculation error: {str(error)}"
+
+

@@ -78,10 +78,7 @@ def chat_node(state: ChatState):
         "messages": [response]
     }
 
-
-# --------------------------------------------------
 # SQLite Checkpointer
-# --------------------------------------------------
 
 connection = sqlite3.connect(
     database=str(DATABASE_PATH),
@@ -91,16 +88,12 @@ connection = sqlite3.connect(
 checkpoint = SqliteSaver(connection)
 
 
-# --------------------------------------------------
 # Tool Node
-# --------------------------------------------------
 
 tool_node = ToolNode(tools)
 
 
-# --------------------------------------------------
 # Build LangGraph
-# --------------------------------------------------
 
 graph = StateGraph(ChatState)
 
@@ -120,18 +113,14 @@ graph.add_edge(
 )
 
 
-# --------------------------------------------------
 # Compile Graph
-# --------------------------------------------------
 
 chatbot = graph.compile(
     checkpointer=checkpoint
 )
 
 
-# --------------------------------------------------
 # Conversation Thread Management
-# --------------------------------------------------
 
 def get_all_threads():
 
@@ -150,3 +139,5 @@ def get_all_threads():
             all_threads.append(thread_id)
 
     return all_threads
+
+

@@ -6,24 +6,19 @@ from chatbot.config import DATABASE_PATH
 
 
 def db_query(query, params=(), fetch=None):
-
     connection = sqlite3.connect(
         str(DATABASE_PATH),
         timeout=30,
     )
 
     try:
-
         cursor = connection.execute(query, params)
 
-        if fetch == "one":
-            result = cursor.fetchone()
+        if fetch == "one": result = cursor.fetchone()
 
-        elif fetch == "all":
-            result = cursor.fetchall()
+        elif fetch == "all": result = cursor.fetchall()
 
-        else:
-            result = None
+        else: result = None
 
         connection.commit()
 
@@ -47,7 +42,6 @@ def initialize_metadata_db():
 
 
 def get_chat_threads():
-
     return db_query("""
         SELECT thread_id, chat_name
         FROM chat_metadata
@@ -165,3 +159,14 @@ def sync_existing_threads(thread_ids):
             ))
 
             existing_ids.add(thread_id)
+
+
+def delete_chat_metadata(thread_id):
+    """
+    Delete chat metadata for a given thread.
+    """
+
+    db_query(
+        "DELETE FROM chat_metadata WHERE thread_id = ?",
+        (thread_id,),
+    )

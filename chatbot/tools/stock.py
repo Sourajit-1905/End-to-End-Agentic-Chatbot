@@ -21,7 +21,6 @@ def get_stock_price(symbol: str) -> dict:
         }
 
     try:
-
         response = requests.get(
             "https://www.alphavantage.co/query",
             params={
@@ -76,3 +75,4 @@ def get_stock_price(symbol: str) -> dict:
             "symbol": symbol,
             "message": "Unable to connect to the stock API.",
         }
+
