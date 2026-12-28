@@ -1,0 +1,43 @@
+End-to-End Agentic Chatbot/
+│
+├── app.py
+├── .env
+├── .env.example
+├── .gitignore
+│
+├── chatbot/
+│   ├── __init__.py
+│   ├── config.py
+│   ├── state.py
+│   ├── graph.py
+│   │
+│   ├── prompts/
+│   │   ├── __init__.py
+│   │   └── system_prompt.py
+│   │
+│   ├── tools/
+│   │   ├── __init__.py
+│   │   ├── calculator.py
+│   │   ├── stock.py
+│   │   ├── weather.py
+│   │   ├── web_search.py
+│   │   └── rag.py
+│   │
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── chat_metadata.py
+│   │   ├── conversation.py
+│   │   └── document_parser.py
+│   │
+│   └── ui/
+│       ├── __init__.py
+│       ├── sidebar.py
+│       ├── chat_interface.py
+│       ├── streaming.py
+│       └── tool_display.py
+│
+├── chatbot.db
+│
+└── faiss_index/
+    ├── index.faiss
+    └── index.pkl

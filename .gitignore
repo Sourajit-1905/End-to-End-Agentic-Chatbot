@@ -1,12 +1,33 @@
-myenv
-.github
+# Environment variables
 .env
 
+# Python environments
+myenv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Database files
+chatbot.db
+chatbot.db-shm
+chatbot.db-wal
+
+# FAISS vector database
+faiss_index/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
 phases.txt
-*.db*
-
-__pycache__
-
-
-faiss_index
-notebooks/**/*.pdf
+Group44_new.pdf
