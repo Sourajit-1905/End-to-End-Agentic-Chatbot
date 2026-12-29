@@ -1,52 +1,14 @@
 End-to-End Agentic Chatbot/
-│
-├── app.py
-├── .env                         # API credentials (not committed)
-├── .env.example                 # Environment variable template
-├── .gitignore
-├── directory.txt                # This directory structure
-├── chatBot_backend.py           # Legacy backup; no longer used by the refactored app
-├── chatbot.db                   # SQLite database (gitignored)
-│
-├── .streamlit/
-│   └── config.toml              # Streamlit theme configuration
-│
-├── chatbot/
-│   ├── __init__.py
-│   ├── config.py                # Project paths and environment configuration
-│   ├── state.py                 # LangGraph state definition
-│   ├── graph.py                 # LLM, graph, tools and SQLite checkpoint setup
-│   │
-│   ├── prompts/
-│   │   ├── __init__.py
-│   │   └── system_prompt.py      # Chatbot system prompt
-│   │
-│   ├── tools/
-│   │   ├── __init__.py           # Tool registry
-│   │   ├── calculator.py
-│   │   ├── stock.py
-│   │   ├── weather.py
-│   │   ├── web_search.py
-│   │   └── rag.py
-│   │
+├── server.py                  # New FastAPI wrapper over existing chatbot/* backend
+├── web/
+│   ├── index.html             # App shell (zero emojis, inline Lucide SVG icons)
+│   ├── styles.css             # Obsidian + violet/indigo glassmorphic theme
+│   └── app.js                 # SSE streaming, live search, modals, uploads, code copy
+├── chatbot/                   # Existing backend (unchanged)
+│   ├── graph.py
 │   ├── services/
-│   │   ├── __init__.py
-│   │   ├── chat_metadata.py      # Chat names, timestamps and metadata CRUD
-│   │   ├── conversation.py       # Load, format and delete chat checkpoints
-│   │   ├── document_parser.py    # PDF, TXT and DOCX extraction
-│   │   └── time_context.py       # Dynamic Asia/Kolkata date and time context
-│   │
-│   └── ui/
-│       ├── __init__.py
-│       ├── styles.py             # Global CSS and glassmorphism styling
-│       ├── header.py             # Workspace header and empty-chat welcome panel
-│       ├── sidebar.py            # New, open, rename and delete conversations
-│       ├── chat_interface.py     # Message history, uploads and chat input
-│       ├── streaming.py          # LangGraph token and execution streaming
-│       └── tool_display.py       # Tool progress and source presentation
-│
-├── faiss_index/                  # Existing FAISS index (gitignored)
-│   ├── index.faiss
-│   └── index.pkl
-│
-└── myenv/                        # Existing Python virtual environment (gitignored)
+│   ├── tools/
+│   └── ui/tool_display.py     # Reused for tool display names & result parsing
+├── faiss_index/               # Existing FAISS index (unchanged)
+├── chatbot.db                 # Existing SQLite database (unchanged)
+└── .env                       # Existing credentials (unchanged)
