@@ -1,7 +1,7 @@
 :root {
-    /*
+    /* 
      1. ATTACHED BRAND PALETTE
-      */
+       */
     --seedling: #FAF5E9;
     /* Warm ivory cream */
     --sow: #392525;
@@ -13,25 +13,45 @@
     --rainfall: #728383;
     /* Slate eucalyptus */
     --foliage: #3E4734;
-    /* Deep forest olive (used sparingly for accents) */
+    /* Deep forest olive */
     --sprout: #E3E890;
-    /* Soft luminous edge highlight */
+    /* Soft luminous highlight */
     --mist: #B6B7A5;
     /* Soft sage stone */
     --pebble: #7E7B62;
     /* Warm olive grey */
 
-    /* 
-     2. SEMANTIC TOKENS (ConvoAI-inspired light sidebar + rich multi-tone canvas)
-      */
-    --sidebar-bg: #F6F2E8;
-    --sidebar-surface: rgba(57, 37, 37, 0.055);
-    --sidebar-border: rgba(57, 37, 37, 0.10);
+    /*  
+     2. SEMANTIC TOKENS & ELEVATION
+       */
+    --sidebar-w: 274px;
+    --sidebar-w-collapsed: 68px;
+
+    --sidebar-bg-top: #F8F4EB;
+    --sidebar-bg-bottom: #EFE9DB;
+    --sidebar-mesh-tl: rgba(251, 248, 242, 0.92);
+    --sidebar-mesh-tr: rgba(235, 227, 211, 0.78);
+    --sidebar-mesh-br: rgba(228, 216, 197, 0.80);
+    --sidebar-mesh-bl: rgba(253, 251, 246, 0.86);
+    --sidebar-mesh-bl-mid: rgba(243, 238, 227, 0.42);
+    --sidebar-mesh-center: rgba(246, 241, 230, 0.88);
+    --sidebar-mesh-base: linear-gradient(125deg, #FBF8F2 0%, #F4EFE3 46%, #ECE4D5 78%, #E5DAC8 100%);
+    --sidebar-rim: inset -1px 0 0 rgba(255, 253, 249, 0.65);
+    --sidebar-surface-glass: rgba(255, 253, 249, 0.84);
+    --sidebar-border: rgba(57, 37, 37, 0.12);
     --sidebar-text: #2F2120;
     --sidebar-muted: #766963;
 
-    --glass-light: rgba(250, 245, 233, 0.14);
-    --glass-light-hover: rgba(250, 245, 233, 0.22);
+    /* Layered depth shadows for clear spatial separation */
+    --shadow-sidebar-edge:
+        12px 0 32px -12px rgba(24, 14, 14, 0.28),
+        3px 0 10px -2px rgba(24, 14, 14, 0.10);
+    --shadow-xs: 0 2px 6px rgba(57, 37, 37, 0.06);
+    --shadow-sm: 0 5px 14px rgba(57, 37, 37, 0.10);
+    --shadow-soft: 0 12px 32px rgba(24, 14, 14, 0.20);
+    --shadow-float: 0 18px 44px rgba(24, 14, 14, 0.28);
+    --shadow-tooltip: 0 8px 20px rgba(24, 14, 14, 0.26);
+
     --glass-dark: rgba(34, 24, 24, 0.52);
     --glass-dark-strong: rgba(34, 24, 24, 0.72);
     --glass-border: rgba(250, 245, 233, 0.20);
@@ -40,11 +60,8 @@
 
     --text-on-canvas: #FAF5E9;
     --text-on-canvas-muted: rgba(250, 245, 233, 0.78);
-    --text-on-light: #392525;
 
     --code-bg: rgba(22, 16, 16, 0.86);
-    --shadow-soft: 0 12px 32px rgba(24, 14, 14, 0.20);
-    --shadow-float: 0 18px 44px rgba(24, 14, 14, 0.28);
 
     --radius-sm: 10px;
     --radius-md: 14px;
@@ -55,6 +72,10 @@
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+    /* Consistent motion tokens */
+    --dur-fast: 160ms;
+    --dur-med: 240ms;
+    --dur-sidebar: 320ms;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -69,69 +90,167 @@ body {
     margin: 0;
     padding: 0;
     height: 100%;
-    background: var(--sidebar-bg);
+    background: var(--sidebar-bg-top);
     color: var(--text-on-canvas);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
 }
 
-/* Soft ambient layers suppressed on root; the sweeping mesh lives inside .main-panel */
 .ambient-glow {
     display: none;
 }
 
-/* Two-column app frame inspired by ConvoAI: crisp light sidebar + vibrant blended chat canvas */
+.svg-sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.logo-svg {
+    display: block;
+    position: relative;
+    z-index: 1;
+    transition: transform var(--dur-med) var(--ease), filter var(--dur-med) var(--ease);
+}
+
+
+.sp-shadow {
+    stroke: var(--sp-shadow-color, rgba(18, 10, 10, 0.56));
+}
+
+.sp-highlight {
+    stroke: var(--sp-highlight-color, rgba(255, 252, 244, 0.34));
+    transition: stroke var(--dur-med) var(--ease);
+}
+
+/* Smooth flex shell so sidebar width transitions at 60fps alongside main chat */
 .app-shell {
     position: relative;
-    display: grid;
-    grid-template-columns: 274px 1fr;
+    display: flex;
     height: 100vh;
     width: 100%;
-    background: var(--sidebar-bg);
+    background: var(--sidebar-bg-top);
 }
 
 /* 
-   3. LIGHT MINIMAL SIDEBAR (ConvoAI-inspired Seedling surface)
+   3. SIDEBAR — ELEVATED LIGHT SURFACE + COLLAPSIBLE RAIL
     */
 .sidebar {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+    width: var(--sidebar-w);
     display: flex;
     flex-direction: column;
     height: 100vh;
-    padding: 18px 14px 14px;
-    background: var(--sidebar-bg);
+    /* Constant 14px horizontal padding keeps icon rail aligned on every frame:
+     68px collapsed - 28px = 40px exact inner icon column */
+    padding: 16px 14px 14px;
+    background:
+        radial-gradient(ellipse 68% 72% at 6% 18%, var(--sidebar-mesh-tl) 0%, transparent 66%),
+        radial-gradient(ellipse 60% 62% at 88% 12%, var(--sidebar-mesh-tr) 0%, transparent 64%),
+        radial-gradient(ellipse 64% 58% at 92% 92%, var(--sidebar-mesh-br) 0%, transparent 62%),
+        radial-gradient(ellipse 52% 46% at 10% 96%, var(--sidebar-mesh-bl) 0%, var(--sidebar-mesh-bl-mid) 38%, transparent 72%),
+        radial-gradient(ellipse 55% 55% at 50% 42%, var(--sidebar-mesh-center) 0%, transparent 75%),
+        var(--sidebar-mesh-base);
     border-right: 1px solid var(--sidebar-border);
+    box-shadow: var(--sidebar-rim), var(--shadow-sidebar-edge);
     color: var(--sidebar-text);
-    overflow: hidden;
+    overflow: visible;
+    will-change: width;
+    transition: width var(--dur-sidebar) var(--ease);
 }
 
+/* Header uses fixed coordinate anchors — zero flex-direction flip */
 .sidebar-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2px 4px 18px;
+    position: relative;
+    flex-shrink: 0;
+    height: 40px;
+    margin-bottom: 14px;
+    transition: height var(--dur-sidebar) var(--ease);
 }
 
 .brand {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 11px;
+    height: 36px;
+    margin-top: 2px;
+    padding-left: 2px;
+    min-width: 0;
+    cursor: default;
 }
 
 .brand-mark {
-    width: 34px;
-    height: 34px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
     display: grid;
     place-items: center;
-    border-radius: 10px;
-    background: linear-gradient(140deg, var(--sow) 0%, var(--redwood) 65%, var(--terracotta) 100%);
+    border-radius: 11px;
+    background: linear-gradient(140deg, var(--sow) 0%, var(--redwood) 62%, var(--terracotta) 100%);
     color: var(--seedling);
-    box-shadow: 0 6px 16px rgba(57, 37, 37, 0.22);
+    --sp-shadow-color: rgba(18, 10, 10, 0.58);
+    --sp-highlight-color: rgba(255, 252, 244, 0.32);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 252, 244, 0.24),
+        inset 0 -1px 2px rgba(18, 10, 10, 0.36),
+        0 6px 16px rgba(57, 37, 37, 0.24);
+    transition: transform var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
 }
 
+.brand-mark::after,
+.welcome-orb-inner::after,
+.assistant-avatar::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(115deg,
+            transparent 38%,
+            rgba(255, 252, 244, 0.28) 50%,
+            transparent 62%);
+    transform: translateX(-115%);
+    transition: transform 520ms var(--ease);
+    pointer-events: none;
+}
+
+.brand:hover .brand-mark {
+    transform: translateY(-1.5px) scale(1.02);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 252, 244, 0.36),
+        inset 0 -1px 2px rgba(18, 10, 10, 0.42),
+        0 9px 22px rgba(57, 37, 37, 0.32);
+}
+
+.brand:hover .brand-mark::after {
+    transform: translateX(115%);
+}
+
+.brand:hover .logo-svg {
+    transform: scale(1.045);
+    filter: drop-shadow(0 1px 2px rgba(18, 10, 10, 0.30));
+}
+
+/* Expanded-only text: delayed fade-in on expand, instant fade-out on collapse */
 .brand-meta {
     display: flex;
     flex-direction: column;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-right: 36px;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+        opacity 200ms var(--ease) 130ms,
+        transform 240ms var(--ease) 130ms,
+        visibility 0s linear 0s;
 }
 
 .brand-name {
@@ -152,14 +271,37 @@ body {
     margin-top: 2px;
 }
 
+.collapse-btn {
+    position: absolute;
+    top: 4px;
+    right: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--sidebar-muted);
+    transform: translate(0, 0);
+    transition:
+        transform var(--dur-sidebar) var(--ease),
+        background var(--dur-fast) var(--ease),
+        color var(--dur-fast) var(--ease);
+}
+
+.collapse-btn .toggle-chevron {
+    transform-origin: 14px 12px;
+    transition: transform var(--dur-sidebar) var(--ease);
+}
+
+/* Primary New Chat pill button — fixed inner icon anchor */
 .new-chat-btn {
+    position: relative;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
+    justify-content: flex-start;
     width: 100%;
     height: 40px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
+    padding: 0 12px;
     border: none;
     border-radius: var(--radius-pill);
     background: var(--sow);
@@ -167,42 +309,89 @@ body {
     font-family: inherit;
     font-size: 13px;
     font-weight: 550;
+    white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 8px 18px rgba(57, 37, 37, 0.18);
-    transition: background 220ms var(--ease), transform 220ms var(--ease);
+    overflow: visible;
+    box-shadow: 0 7px 18px rgba(57, 37, 37, 0.20), 0 1px 3px rgba(57, 37, 37, 0.12);
+    transition:
+        background var(--dur-med) var(--ease),
+        transform var(--dur-fast) var(--ease),
+        box-shadow var(--dur-med) var(--ease),
+        border-radius var(--dur-sidebar) var(--ease);
+}
+
+.new-chat-btn svg {
+    flex-shrink: 0;
 }
 
 .new-chat-btn:hover {
     background: var(--redwood);
     transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(104, 50, 38, 0.26), 0 2px 4px rgba(57, 37, 37, 0.12);
 }
 
 .new-chat-btn:active {
     transform: translateY(0);
 }
 
+.btn-label {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%) translateX(8px);
+    pointer-events: none;
+    opacity: 1;
+    visibility: visible;
+    white-space: nowrap;
+    transition:
+        opacity 190ms var(--ease) 130ms,
+        transform 230ms var(--ease) 130ms,
+        visibility 0s linear 0s;
+}
+
+/* Search wrapper — fixed height, smooth cross-fade between input and rail icon */
+.search-wrap {
+    position: relative;
+    flex-shrink: 0;
+    height: 36px;
+    margin-bottom: 14px;
+    transition: margin-bottom var(--dur-sidebar) var(--ease);
+}
+
 .search-box {
+    position: absolute;
+    inset: 0;
     display: flex;
     align-items: center;
     gap: 8px;
     height: 36px;
     padding: 0 12px;
-    margin-bottom: 18px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--sidebar-border);
-    background: #FFFFFF;
+    background: var(--sidebar-surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: var(--sidebar-muted);
-    box-shadow: 0 2px 6px rgba(57, 37, 37, 0.035);
-    transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+        opacity 200ms var(--ease) 120ms,
+        transform 230ms var(--ease) 120ms,
+        visibility 0s linear 0s,
+        border-color var(--dur-fast) var(--ease),
+        box-shadow var(--dur-fast) var(--ease);
 }
 
 .search-box:focus-within {
     border-color: rgba(104, 50, 38, 0.35);
-    box-shadow: 0 0 0 3px rgba(178, 93, 62, 0.10);
+    box-shadow: 0 0 0 3px rgba(178, 93, 62, 0.11), var(--shadow-xs);
 }
 
 .search-box input {
     width: 100%;
+    min-width: 0;
     border: none;
     outline: none;
     background: transparent;
@@ -215,22 +404,102 @@ body {
     color: #9A8F88;
 }
 
+/* Rail icon buttons (cross-faded smoothly in collapsed mode) */
+.rail-icon-btn {
+    position: relative;
+    width: 40px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: #5C4C46;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.92);
+    transition:
+        opacity 120ms var(--ease),
+        transform 180ms var(--ease),
+        visibility 0s linear 120ms,
+        background var(--dur-fast) var(--ease),
+        color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease),
+        box-shadow var(--dur-fast) var(--ease);
+}
+
+.search-wrap .rail-icon-btn {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.rail-icon-btn:hover {
+    background: var(--sidebar-surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-color: var(--sidebar-border);
+    color: var(--sow);
+    box-shadow: var(--shadow-xs);
+}
+
+/* Chats rail shortcut animates height smoothly without jumping */
+.chats-rail-btn {
+    flex-shrink: 0;
+    height: 0;
+    margin: 0;
+    overflow: visible;
+    transition:
+        height var(--dur-sidebar) var(--ease),
+        margin var(--dur-sidebar) var(--ease),
+        opacity 120ms var(--ease),
+        transform 180ms var(--ease),
+        visibility 0s linear 120ms,
+        background var(--dur-fast) var(--ease),
+        color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease);
+}
+
 .sidebar-section-title {
+    flex-shrink: 0;
     padding: 0 10px 8px;
     color: var(--sidebar-muted);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.11em;
     text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+        opacity 180ms var(--ease) 140ms,
+        transform 220ms var(--ease) 140ms,
+        visibility 0s linear 0s;
 }
 
+/* Thread history locked to full expanded width to prevent re-wrapping during animation */
 .thread-list {
     flex: 1;
+    width: calc(var(--sidebar-w) - 28px);
+    max-width: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     gap: 3px;
     padding-right: 2px;
+    contain: layout style;
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+        opacity 210ms var(--ease) 150ms,
+        transform 250ms var(--ease) 150ms,
+        visibility 0s linear 0s;
 }
 
 .thread-list::-webkit-scrollbar {
@@ -238,7 +507,7 @@ body {
 }
 
 .thread-list::-webkit-scrollbar-thumb {
-    background: rgba(57, 37, 37, 0.14);
+    background: rgba(57, 37, 37, 0.15);
     border-radius: 999px;
 }
 
@@ -248,13 +517,14 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 6px;
+    min-width: 210px;
     padding: 9px 10px 9px 14px;
     border-radius: 12px;
     border: 1px solid transparent;
     background: transparent;
     color: #544642;
     cursor: pointer;
-    transition: background 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
 .thread-item::before {
@@ -266,7 +536,7 @@ body {
     width: 2.5px;
     border-radius: 999px;
     background: transparent;
-    transition: background 200ms var(--ease);
+    transition: background var(--dur-med) var(--ease);
 }
 
 .thread-item:hover {
@@ -275,10 +545,12 @@ body {
 }
 
 .thread-item.active {
-    background: #FFFFFF;
-    border-color: rgba(57, 37, 37, 0.09);
+    background: var(--sidebar-surface-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-color: rgba(57, 37, 37, 0.10);
     color: var(--sow);
-    box-shadow: 0 4px 14px rgba(57, 37, 37, 0.06);
+    box-shadow: var(--shadow-sm);
 }
 
 .thread-item.active::before {
@@ -299,8 +571,9 @@ body {
     display: flex;
     align-items: center;
     gap: 2px;
+    flex-shrink: 0;
     opacity: 0;
-    transition: opacity 160ms var(--ease);
+    transition: opacity var(--dur-fast) var(--ease);
 }
 
 .thread-item:hover .thread-actions,
@@ -318,6 +591,7 @@ body {
     background: transparent;
     color: var(--sidebar-muted);
     cursor: pointer;
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .thread-action-btn:hover {
@@ -335,38 +609,78 @@ body {
     font-size: 12px;
     color: var(--sidebar-muted);
     text-align: center;
+    white-space: nowrap;
 }
 
+/* Sidebar footer */
 .sidebar-footer {
+    flex-shrink: 0;
     margin-top: 12px;
-    padding: 12px 10px 4px;
+    padding: 12px 2px 4px;
     border-top: 1px solid var(--sidebar-border);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: visible;
 }
 
 .status-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 5px 11px;
+    height: 28px;
+    padding: 0 11px;
     border-radius: var(--radius-pill);
-    background: #FFFFFF;
+    background: var(--sidebar-surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--sidebar-border);
+    box-shadow: var(--shadow-xs);
     color: #544642;
     font-size: 11px;
     font-weight: 500;
+    white-space: nowrap;
+    max-width: 100%;
+    transition:
+        width var(--dur-sidebar) var(--ease),
+        height var(--dur-sidebar) var(--ease),
+        padding var(--dur-sidebar) var(--ease),
+        gap var(--dur-sidebar) var(--ease);
 }
 
 .status-dot {
-    width: 6px;
-    height: 6px;
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--foliage);
+    box-shadow: 0 0 0 3px rgba(62, 71, 52, 0.16);
+}
+
+.status-label {
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity 190ms var(--ease) 140ms,
+        visibility 0s linear 0s;
 }
 
 .footer-note {
-    margin: 8px 0 0;
+    margin: 7px 0 0 4px;
+    font-size: 10.5px;
     color: var(--sidebar-muted);
-    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    max-height: 20px;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity 170ms var(--ease) 140ms,
+        max-height var(--dur-sidebar) var(--ease),
+        margin var(--dur-sidebar) var(--ease),
+        visibility 0s linear 0s;
 }
 
 .sidebar .icon-btn {
@@ -374,22 +688,157 @@ body {
 }
 
 .sidebar .icon-btn:hover {
-    background: rgba(57, 37, 37, 0.07);
+    background: rgba(57, 37, 37, 0.08);
     color: var(--sow);
 }
 
 /* 
-   4. MAIN WORKSPACE — CONVOAI-INSPIRED DIAGONAL MESH
-   Rainfall (left) → Sow (center) → Redwood (top-right) → Terracotta (bottom-right)
-   with delicate Seedling & Mist feathering at lower-left
+   4. COLLAPSED ICON-RAIL STATE (Desktop only — zero display:none flicker)
     */
+@media (min-width: 861px) {
+    .app-shell.sidebar-collapsed .sidebar {
+        width: var(--sidebar-w-collapsed);
+    }
 
+    .app-shell.sidebar-collapsed .sidebar-top {
+        height: 82px;
+    }
+
+    .app-shell.sidebar-collapsed .brand {
+        cursor: pointer;
+    }
+
+    /* Fast exit for expanded-only content (0ms delay so it clears before width shrinks) */
+    .app-shell.sidebar-collapsed .brand-meta,
+    .app-shell.sidebar-collapsed .btn-label,
+    .app-shell.sidebar-collapsed .search-box,
+    .app-shell.sidebar-collapsed .sidebar-section-title,
+    .app-shell.sidebar-collapsed .thread-list,
+    .app-shell.sidebar-collapsed .status-label {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(-6px);
+        transition:
+            opacity 110ms var(--ease) 0s,
+            transform 140ms var(--ease) 0s,
+            visibility 0s linear 120ms;
+    }
+
+    .app-shell.sidebar-collapsed .btn-label {
+        transform: translateX(-50%) translateX(2px);
+    }
+
+    .app-shell.sidebar-collapsed .footer-note {
+        opacity: 0;
+        visibility: hidden;
+        max-height: 0;
+        margin-top: 0;
+        pointer-events: none;
+        transition:
+            opacity 90ms var(--ease) 0s,
+            max-height var(--dur-sidebar) var(--ease),
+            margin var(--dur-sidebar) var(--ease),
+            visibility 0s linear 100ms;
+    }
+
+    /* Collapse button glides smoothly under brand mark */
+    .app-shell.sidebar-collapsed .collapse-btn {
+        transform: translate(-4px, 42px);
+    }
+
+    .app-shell.sidebar-collapsed .collapse-btn .toggle-chevron {
+        transform: rotate(180deg);
+    }
+
+    .app-shell.sidebar-collapsed .new-chat-btn {
+        border-radius: 13px;
+    }
+
+    .app-shell.sidebar-collapsed .search-wrap {
+        margin-bottom: 6px;
+    }
+
+    /* Collapsed rail icons fade in cleanly after input clears */
+    .app-shell.sidebar-collapsed .rail-icon-btn {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: scale(1);
+        transition:
+            opacity 180ms var(--ease) 110ms,
+            transform 200ms var(--ease) 110ms,
+            visibility 0s linear 0s,
+            background var(--dur-fast) var(--ease),
+            color var(--dur-fast) var(--ease),
+            border-color var(--dur-fast) var(--ease),
+            box-shadow var(--dur-fast) var(--ease);
+    }
+
+    .app-shell.sidebar-collapsed .chats-rail-btn {
+        height: 36px;
+        margin-bottom: 8px;
+        transition:
+            height var(--dur-sidebar) var(--ease),
+            margin var(--dur-sidebar) var(--ease),
+            opacity 180ms var(--ease) 110ms,
+            transform 200ms var(--ease) 110ms,
+            visibility 0s linear 0s,
+            background var(--dur-fast) var(--ease),
+            color var(--dur-fast) var(--ease),
+            border-color var(--dur-fast) var(--ease);
+    }
+
+    .app-shell.sidebar-collapsed .status-pill {
+        width: 36px;
+        height: 36px;
+        padding: 0 0 0 13.5px;
+        gap: 0;
+    }
+
+    /* Smooth hover tooltips in collapsed mode (brief delay avoids flashing during toggle) */
+    .app-shell.sidebar-collapsed [data-tooltip]::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: calc(100% + 12px);
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        padding: 6px 11px;
+        border-radius: 8px;
+        background: var(--sow);
+        color: var(--seedling);
+        font-family: var(--font-sans);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        box-shadow: var(--shadow-tooltip);
+        transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+        z-index: 60;
+    }
+
+    .app-shell.sidebar-collapsed [data-tooltip]:hover::after,
+    .app-shell.sidebar-collapsed [data-tooltip]:focus-visible::after {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+        transition-delay: 140ms;
+    }
+}
+
+/* 
+   5. MAIN WORKSPACE (Flex tracks sidebar width smoothly at 60fps)
+    */
 .main-panel {
     position: relative;
+    z-index: 10;
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     height: 100vh;
     overflow: hidden;
+    box-shadow: inset 1px 0 0 rgba(250, 245, 233, 0.14);
     background:
         radial-gradient(ellipse 68% 72% at 6% 18%, rgba(114, 131, 131, 0.92) 0%, transparent 66%),
         radial-gradient(ellipse 60% 62% at 88% 12%, rgba(104, 50, 38, 0.95) 0%, transparent 64%),
@@ -399,7 +848,6 @@ body {
         linear-gradient(125deg, #5A6B6B 0%, #392525 46%, #683226 78%, #B25D3E 100%);
 }
 
-/* Frosted topbar */
 .topbar {
     flex-shrink: 0;
     height: 58px;
@@ -408,7 +856,7 @@ body {
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid rgba(250, 245, 233, 0.14);
-    background: rgba(34, 24, 24, 0.16);
+    background: rgba(34, 24, 24, 0.18);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
 }
@@ -467,7 +915,7 @@ body {
     background: transparent;
     color: rgba(250, 245, 233, 0.82);
     cursor: pointer;
-    transition: background 180ms var(--ease), color 180ms var(--ease);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .icon-btn:hover {
@@ -484,6 +932,12 @@ body {
 .mobile-menu,
 .mobile-close {
     display: none;
+}
+
+.sidebar .mobile-close {
+    position: absolute;
+    top: 4px;
+    right: 0;
 }
 
 /* Scroll area */
@@ -504,7 +958,7 @@ body {
 }
 
 /* 
-   5. WELCOME EMPTY STATE (Zero clipping, airy glass cards)
+   6. WELCOME EMPTY STATE
     */
 .welcome {
     max-width: 740px;
@@ -525,16 +979,46 @@ body {
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     box-shadow: var(--glass-rim), var(--shadow-soft);
+    transition: transform var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease);
+}
+
+.welcome-orb:hover {
+    transform: translateY(-2px);
+    border-color: rgba(250, 245, 233, 0.46);
+}
+
+.welcome-orb:hover .welcome-orb-inner::after {
+    transform: translateX(115%);
+}
+
+.welcome-orb:hover .logo-svg {
+    transform: scale(1.045);
+    filter: drop-shadow(0 1px 2px rgba(57, 37, 37, 0.18));
 }
 
 .welcome-orb-inner {
-    width: 40px;
-    height: 40px;
+    position: relative;
+    overflow: hidden;
+    width: 44px;
+    height: 44px;
     display: grid;
     place-items: center;
     border-radius: 12px;
-    background: var(--seedling);
+    background: linear-gradient(155deg, #FFFDF8 0%, var(--seedling) 58%, #ECE5D5 100%);
     color: var(--sow);
+    --sp-shadow-color: rgba(255, 255, 255, 0.85);
+    --sp-highlight-color: rgba(104, 50, 38, 0.24);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.90),
+        inset 0 -1.5px 2.5px rgba(57, 37, 37, 0.10),
+        0 6px 16px rgba(24, 14, 14, 0.18);
+}
+
+.welcome-orb-inner::after {
+    background: linear-gradient(115deg,
+            transparent 36%,
+            rgba(255, 255, 255, 0.72) 50%,
+            transparent 64%);
 }
 
 .welcome h2 {
@@ -577,14 +1061,15 @@ body {
     font-family: inherit;
     text-align: left;
     cursor: pointer;
-    box-shadow: var(--glass-rim), 0 10px 24px rgba(24, 14, 14, 0.14);
-    transition: border-color 220ms var(--ease), background 220ms var(--ease), transform 220ms var(--ease);
+    box-shadow: var(--glass-rim), 0 10px 24px rgba(24, 14, 14, 0.16);
+    transition: border-color var(--dur-med) var(--ease), background var(--dur-med) var(--ease), transform var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
 }
 
 .starter-card:hover {
     border-color: var(--glass-border-strong);
     background: rgba(34, 24, 24, 0.44);
     transform: translateY(-2px);
+    box-shadow: var(--glass-rim), 0 14px 30px rgba(24, 14, 14, 0.22);
 }
 
 .starter-head {
@@ -596,7 +1081,7 @@ body {
 
 .starter-arrow {
     color: rgba(250, 245, 233, 0.65);
-    transition: transform 220ms var(--ease), color 220ms var(--ease);
+    transition: transform var(--dur-med) var(--ease), color var(--dur-med) var(--ease);
 }
 
 .starter-card:hover .starter-arrow {
@@ -616,9 +1101,9 @@ body {
     line-height: 1.48;
 }
 
-/*  
-   6. MESSAGES & CARDS
-     */
+/* 
+   7. MESSAGES & CARDS
+    */
 .messages {
     max-width: 810px;
     margin: 0 auto;
@@ -641,7 +1126,6 @@ body {
     align-items: flex-start;
 }
 
-/* Crisp Seedling user bubble pops cleanly against the warm-to-cool aurora mesh */
 .msg-bubble-user {
     max-width: 76%;
     padding: 12px 17px;
@@ -684,18 +1168,38 @@ body {
 }
 
 .assistant-avatar {
+    position: relative;
+    overflow: hidden;
     flex-shrink: 0;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     margin-top: 2px;
     display: grid;
     place-items: center;
     border-radius: 10px;
-    background: rgba(250, 245, 233, 0.18);
+    background: rgba(250, 245, 233, 0.16);
     border: 1px solid rgba(250, 245, 233, 0.28);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     color: var(--seedling);
+    --sp-shadow-color: rgba(20, 12, 12, 0.46);
+    --sp-highlight-color: rgba(255, 252, 244, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.20), 0 4px 12px rgba(20, 12, 12, 0.16);
+    transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-med) var(--ease);
+}
+
+.assistant-avatar:hover {
+    background: rgba(250, 245, 233, 0.24);
+    border-color: rgba(250, 245, 233, 0.44);
+    transform: translateY(-1px);
+}
+
+.assistant-avatar:hover::after {
+    transform: translateX(115%);
+}
+
+.assistant-avatar:hover .logo-svg {
+    transform: scale(1.05);
 }
 
 .assistant-body {
@@ -703,7 +1207,6 @@ body {
     min-width: 0;
 }
 
-/* Frosted dark-espresso glass card for serene long-form reading contrast */
 .assistant-card {
     padding: 16px 20px;
     border-radius: 5px 18px 18px 18px;
@@ -830,7 +1333,6 @@ body {
     color: #EFEAE0;
 }
 
-/* Tool trace */
 .tool-trace {
     margin-bottom: 10px;
     border: 1px solid var(--glass-border);
@@ -925,7 +1427,6 @@ body {
     background: rgba(250, 245, 233, 0.22);
 }
 
-/* Message actions */
 .msg-actions {
     display: flex;
     align-items: center;
@@ -947,7 +1448,7 @@ body {
     font-family: inherit;
     font-size: 11.5px;
     cursor: pointer;
-    transition: background 180ms var(--ease), color 180ms var(--ease);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .msg-action-btn:hover {
@@ -1000,9 +1501,9 @@ body {
     }
 }
 
-/*  
-   7. FLOATING GLASS COMPOSER
-     */
+/* 
+   8. FLOATING GLASS COMPOSER
+    */
 .composer-wrap {
     flex-shrink: 0;
     padding: 8px 26px 14px;
@@ -1055,7 +1556,7 @@ body {
     backdrop-filter: blur(26px) saturate(125%);
     -webkit-backdrop-filter: blur(26px) saturate(125%);
     box-shadow: var(--glass-rim), var(--shadow-float);
-    transition: border-color 220ms var(--ease), background 220ms var(--ease);
+    transition: border-color var(--dur-med) var(--ease), background var(--dur-med) var(--ease);
 }
 
 .composer:focus-within {
@@ -1093,8 +1594,8 @@ body {
     background: var(--seedling);
     color: var(--sow);
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(24, 14, 14, 0.20);
-    transition: transform 180ms var(--ease), opacity 180ms var(--ease), background 180ms var(--ease);
+    box-shadow: 0 4px 12px rgba(24, 14, 14, 0.22);
+    transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
 .send-btn:hover:not(:disabled) {
@@ -1114,9 +1615,9 @@ body {
     color: rgba(250, 245, 233, 0.66);
 }
 
-/*  
-   8. MODALS (Seedling light modal to harmonize with sidebar)
-     */
+/* 
+   9. MODALS
+    */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1139,7 +1640,7 @@ body {
     border: 1px solid rgba(57, 37, 37, 0.12);
     background: var(--seedling);
     color: var(--sow);
-    box-shadow: 0 24px 60px rgba(24, 14, 14, 0.34);
+    box-shadow: 0 24px 60px rgba(24, 14, 14, 0.36), 0 4px 12px rgba(24, 14, 14, 0.12);
 }
 
 .modal h3 {
@@ -1192,7 +1693,7 @@ body {
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background 180ms var(--ease), color 180ms var(--ease);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .btn-secondary {
@@ -1226,18 +1727,14 @@ body {
     background: var(--terracotta);
 }
 
-/*  
-   9. RESPONSIVE
-     */
+/* 
+   10. MOBILE RESPONSIVE
+    */
 .sidebar-backdrop {
     display: none;
 }
 
 @media (max-width: 860px) {
-    .app-shell {
-        grid-template-columns: 1fr;
-    }
-
     .sidebar {
         position: fixed;
         left: 0;
@@ -1245,11 +1742,15 @@ body {
         width: 280px;
         z-index: 40;
         transform: translateX(-100%);
-        transition: transform 240ms var(--ease);
+        transition: transform var(--dur-sidebar) var(--ease);
     }
 
     .sidebar.open {
         transform: translateX(0);
+    }
+
+    .collapse-btn {
+        display: none;
     }
 
     .sidebar-backdrop.open {
@@ -1285,5 +1786,21 @@ body {
         padding: 6px 14px 14px;
     }
 }
+
+/* 
+   11. REDUCED MOTION ACCESSIBILITY
+    */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 
 

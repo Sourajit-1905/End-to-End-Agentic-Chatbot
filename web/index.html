@@ -5,29 +5,74 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Agentic AI Workspace</title>
-    <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%233E4734'/%3E%3Cstop offset='100%25' stop-color='%237E7B62'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M16 7l2.2 6.8L25 16l-6.8 2.2L16 25l-2.2-6.8L7 16l6.8-2.2L16 7z' fill='%23FAF5E9'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%20width=%2232%22%20height=%2232%22%20role=%22img%22%20aria-label=%22SP%20Monogram%20Logo%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22sp-badge-bg%22%20x1=%220%22%20y1=%220%22%20x2=%2232%22%20y2=%2232%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23392525%22/%3E%3Cstop%20offset=%2260%25%22%20stop-color=%22%23683226%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%23B25D3E%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22sp-metal%22%20x1=%225%22%20y1=%225%22%20x2=%2227%22%20y2=%2227%22%20gradientUnits=%22userSpaceOnUse%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23FFFDF7%22/%3E%3Cstop%20offset=%2255%25%22%20stop-color=%22%23FAF5E9%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%23E5DDD0%22/%3E%3C/linearGradient%3E%3Cmask%20id=%22sp-weave-fav%22%20maskUnits=%22userSpaceOnUse%22%20x=%220%22%20y=%220%22%20width=%2232%22%20height=%2232%22%3E%3Crect%20x=%220%22%20y=%220%22%20width=%2232%22%20height=%2232%22%20fill=%22%23FFFFFF%22/%3E%3Cpath%20d=%22M%206.4%2011.9%20C%206.4%2014.3%208.5%2015.5%2012.6%2016.5%20C%2016.5%2017.5%2019.6%2018.6%2019.6%2021.3%20C%2019.6%2023.9%2016.8%2024.6%2011.6%2024.6%20L%206.2%2024.6%22%20fill=%22none%22%20stroke=%22%23000000%22%20stroke-width=%226.0%22%20stroke-linecap=%22square%22%20stroke-linejoin=%22round%22%20/%3E%3C/mask%3E%3C/defs%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%228.5%22%20fill=%22url(%23sp-badge-bg)%22/%3E%3Crect%20x=%220.6%22%20y=%220.6%22%20width=%2230.8%22%20height=%2230.8%22%20rx=%228%22%20fill=%22none%22%20stroke=%22%23FFFDF7%22%20stroke-opacity=%220.16%22%20stroke-width=%220.9%22/%3E%3Cg%20transform=%22translate(0.8%200.8)%20scale(0.95)%22%20fill=%22none%22%20stroke-linecap=%22square%22%20stroke-linejoin=%22round%22%3E%3Cg%20transform=%22translate(0.55%200.65)%22%20stroke=%22rgba(20,10,10,0.58)%22%20stroke-width=%223.2%22%3E%3Cg%20mask=%22url(%23sp-weave-fav)%22%3E%3Cpath%20d=%22M%2016.2%207.6%20L%2016.2%2024.6%22/%3E%3Cpath%20d=%22M%2016.2%207.6%20L%2020.8%207.6%20C%2025.4%207.6%2026.2%2010.0%2026.2%2012.1%20C%2026.2%2014.3%2025.4%2016.6%2020.8%2016.6%20L%2016.2%2016.6%22/%3E%3C/g%3E%3Cpath%20d=%22M%2020.8%207.6%20L%2011.2%207.6%20C%206.6%207.6%206.4%2010.3%206.4%2011.9%20C%206.4%2014.3%208.5%2015.5%2012.6%2016.5%20C%2016.5%2017.5%2019.6%2018.6%2019.6%2021.3%20C%2019.6%2023.9%2016.8%2024.6%2011.6%2024.6%20L%206.2%2024.6%22/%3E%3C/g%3E%3Cg%20stroke=%22url(%23sp-metal)%22%20stroke-width=%223.2%22%3E%3Cg%20mask=%22url(%23sp-weave-fav)%22%3E%3Cpath%20d=%22M%2016.2%207.6%20L%2016.2%2024.6%22/%3E%3Cpath%20d=%22M%2016.2%207.6%20L%2020.8%207.6%20C%2025.4%207.6%2026.2%2010.0%2026.2%2012.1%20C%2026.2%2014.3%2025.4%2016.6%2020.8%2016.6%20L%2016.2%2016.6%22/%3E%3C/g%3E%3Cpath%20d=%22M%2020.8%207.6%20L%2011.2%207.6%20C%206.6%207.6%206.4%2010.3%206.4%2011.9%20C%206.4%2014.3%208.5%2015.5%2012.6%2016.5%20C%2016.5%2017.5%2019.6%2018.6%2019.6%2021.3%20C%2019.6%2023.9%2016.8%2024.6%2011.6%2024.6%20L%206.2%2024.6%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E" />
 </head>
 
 <body>
+    <!-- Centralized Reusable Brand Mark (Engraved SP Monogram) -->
+    <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+            <mask id="sp-weave-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+                <rect x="0" y="0" width="32" height="32" fill="#FFFFFF" />
+                <path
+                    d="M 6.4 11.9 C 6.4 14.3 8.5 15.5 12.6 16.5 C 16.5 17.5 19.6 18.6 19.6 21.3 C 19.6 23.9 16.8 24.6 11.6 24.6 L 6.2 24.6"
+                    fill="none" stroke="#000000" stroke-width="5.6" stroke-linecap="square" stroke-linejoin="round" />
+            </mask>
+            <symbol id="agentic-logo" viewBox="0 0 32 32">
+                <g fill="none" stroke-linecap="square" stroke-linejoin="round">
+                    <!-- Engraved recess shadow layer -->
+                    <g class="sp-shadow" transform="translate(0.55 0.65)" stroke-width="2.9">
+                        <g mask="url(#sp-weave-mask)">
+                            <path d="M 16.2 7.6 L 16.2 24.6" />
+                            <path
+                                d="M 16.2 7.6 L 20.8 7.6 C 25.4 7.6 26.2 10.0 26.2 12.1 C 26.2 14.3 25.4 16.6 20.8 16.6 L 16.2 16.6" />
+                        </g>
+                        <path
+                            d="M 20.8 7.6 L 11.2 7.6 C 6.6 7.6 6.4 10.3 6.4 11.9 C 6.4 14.3 8.5 15.5 12.6 16.5 C 16.5 17.5 19.6 18.6 19.6 21.3 C 19.6 23.9 16.8 24.6 11.6 24.6 L 6.2 24.6" />
+                    </g>
+                    <!-- Engraved top-left bevel highlight layer -->
+                    <g class="sp-highlight" transform="translate(-0.35 -0.40)" stroke-width="2.9">
+                        <g mask="url(#sp-weave-mask)">
+                            <path d="M 16.2 7.6 L 16.2 24.6" />
+                            <path
+                                d="M 16.2 7.6 L 20.8 7.6 C 25.4 7.6 26.2 10.0 26.2 12.1 C 26.2 14.3 25.4 16.6 20.8 16.6 L 16.2 16.6" />
+                        </g>
+                        <path
+                            d="M 20.8 7.6 L 11.2 7.6 C 6.6 7.6 6.4 10.3 6.4 11.9 C 6.4 14.3 8.5 15.5 12.6 16.5 C 16.5 17.5 19.6 18.6 19.6 21.3 C 19.6 23.9 16.8 24.6 11.6 24.6 L 6.2 24.6" />
+                    </g>
+                    <!-- Primary monogram body -->
+                    <g class="sp-face" stroke="currentColor" stroke-width="2.9">
+                        <g mask="url(#sp-weave-mask)">
+                            <path d="M 16.2 7.6 L 16.2 24.6" />
+                            <path
+                                d="M 16.2 7.6 L 20.8 7.6 C 25.4 7.6 26.2 10.0 26.2 12.1 C 26.2 14.3 25.4 16.6 20.8 16.6 L 16.2 16.6" />
+                        </g>
+                        <path
+                            d="M 20.8 7.6 L 11.2 7.6 C 6.6 7.6 6.4 10.3 6.4 11.9 C 6.4 14.3 8.5 15.5 12.6 16.5 C 16.5 17.5 19.6 18.6 19.6 21.3 C 19.6 23.9 16.8 24.6 11.6 24.6 L 6.2 24.6" />
+                    </g>
+                </g>
+            </symbol>
+        </defs>
+    </svg>
+
     <div class="ambient-glow glow-violet" aria-hidden="true"></div>
     <div class="ambient-glow glow-indigo" aria-hidden="true"></div>
 
-    <div class="app-shell">
-        <!-- Left Sidebar -->
-        <aside class="sidebar" id="sidebar">
+    <div class="app-shell" id="appShell">
+        <!-- Left Collapsible Sidebar -->
+        <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
             <div class="sidebar-top">
-                <div class="brand">
+                <div class="brand" id="brandHome" data-tooltip="Expand sidebar">
                     <div class="brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-                            <path d="M12 2.5L14.3 9.7L21.5 12L14.3 14.3L12 21.5L9.7 14.3L2.5 12L9.7 9.7L12 2.5Z"
-                                fill="currentColor" />
+                        <svg class="logo-svg" viewBox="0 0 32 32" width="25" height="25">
+                            <use href="#agentic-logo" />
                         </svg>
                     </div>
                     <div class="brand-meta">
@@ -35,7 +80,18 @@
                         <span class="brand-caption">Workspace</span>
                     </div>
                 </div>
-                <button class="icon-btn mobile-close" id="closeSidebarBtn" title="Close sidebar"
+
+                <button class="icon-btn collapse-btn" id="collapseSidebarBtn" type="button" title="Collapse sidebar"
+                    aria-label="Toggle sidebar" aria-expanded="true" data-tooltip="Expand sidebar">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="16" rx="3" />
+                        <path d="M9 4v16" />
+                        <path class="toggle-chevron" d="M15 10l-2 2 2 2" />
+                    </svg>
+                </button>
+
+                <button class="icon-btn mobile-close" id="closeSidebarBtn" type="button" title="Close sidebar"
                     aria-label="Close sidebar">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round">
@@ -44,30 +100,50 @@
                 </button>
             </div>
 
-            <button class="new-chat-btn" id="newChatBtn">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+            <button class="new-chat-btn" id="newChatBtn" type="button" data-tooltip="New Chat" aria-label="New Chat">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round">
                     <path d="M12 5v14M5 12h14" />
                 </svg>
-                <span>New Chat</span>
+                <span class="btn-label">New Chat</span>
             </button>
 
-            <div class="search-box">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="M20 20l-3.5-3.5" />
-                </svg>
-                <input type="text" id="searchInput" placeholder="Search chats..." autocomplete="off" />
+            <!-- Search: full input when expanded, icon trigger when collapsed -->
+            <div class="search-wrap">
+                <div class="search-box" id="searchBox">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20l-3.5-3.5" />
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Search chats..." autocomplete="off" />
+                </div>
+                <button class="rail-icon-btn" id="expandSearchBtn" type="button" data-tooltip="Search chats"
+                    aria-label="Search chats">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20l-3.5-3.5" />
+                    </svg>
+                </button>
             </div>
+
+            <!-- Collapsed-state Conversations shortcut -->
+            <button class="rail-icon-btn chats-rail-btn" id="expandChatsBtn" type="button" data-tooltip="Conversations"
+                aria-label="View conversations">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+            </button>
 
             <div class="sidebar-section-title">Conversations</div>
             <nav class="thread-list" id="threadList" aria-label="Conversation history"></nav>
 
             <div class="sidebar-footer">
-                <div class="status-pill">
+                <div class="status-pill" data-tooltip="LangGraph &middot; Gemini">
                     <span class="status-dot"></span>
-                    <span>LangGraph &middot; Gemini</span>
+                    <span class="status-label">LangGraph &middot; Gemini</span>
                 </div>
                 <p class="footer-note">Auto-saved locally to SQLite</p>
             </div>
@@ -79,7 +155,7 @@
         <main class="main-panel">
             <header class="topbar">
                 <div class="topbar-left">
-                    <button class="icon-btn mobile-menu" id="openSidebarBtn" title="Open sidebar"
+                    <button class="icon-btn mobile-menu" id="openSidebarBtn" type="button" title="Open sidebar"
                         aria-label="Open sidebar">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
                             stroke-width="1.8" stroke-linecap="round">
@@ -88,7 +164,7 @@
                     </button>
                     <div class="active-title-wrap">
                         <h1 class="active-title" id="activeTitle">New conversation</h1>
-                        <button class="icon-btn subtle" id="renameTopBtn" title="Rename conversation"
+                        <button class="icon-btn subtle" id="renameTopBtn" type="button" title="Rename conversation"
                             aria-label="Rename conversation">
                             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -110,9 +186,8 @@
                 <div class="welcome" id="welcomeScreen">
                     <div class="welcome-orb" aria-hidden="true">
                         <div class="welcome-orb-inner">
-                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
-                                <path d="M12 2.5L14.3 9.7L21.5 12L14.3 14.3L12 21.5L9.7 14.3L2.5 12L9.7 9.7L12 2.5Z"
-                                    fill="currentColor" />
+                            <svg class="logo-svg" viewBox="0 0 32 32" width="30" height="30">
+                                <use href="#agentic-logo" />
                             </svg>
                         </div>
                     </div>

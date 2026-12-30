@@ -11,8 +11,13 @@
     };
 
     // DOM references
+    const appShell = document.getElementById("appShell");
     const sidebar = document.getElementById("sidebar");
     const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    const brandHome = document.getElementById("brandHome");
+    const collapseSidebarBtn = document.getElementById("collapseSidebarBtn");
+    const expandSearchBtn = document.getElementById("expandSearchBtn");
+    const expandChatsBtn = document.getElementById("expandChatsBtn");
     const openSidebarBtn = document.getElementById("openSidebarBtn");
     const closeSidebarBtn = document.getElementById("closeSidebarBtn");
     const newChatBtn = document.getElementById("newChatBtn");
@@ -40,9 +45,9 @@
     const deleteCancelBtn = document.getElementById("deleteCancelBtn");
     const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
 
-    const SVG_SPARK =
-        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none">' +
-        '<path d="M12 2.5L14.3 9.7L21.5 12L14.3 14.3L12 21.5L9.7 14.3L2.5 12L9.7 9.7L12 2.5Z" fill="currentColor"/>' +
+    const SVG_LOGO =
+        '<svg class="logo-svg" viewBox="0 0 32 32" width="21" height="21" aria-hidden="true">' +
+        '<use href="#agentic-logo"/>' +
         "</svg>";
 
     const SVG_COPY =
@@ -72,6 +77,27 @@
         '<path d="M18 6L6 18M6 6l12 12"/>' +
         "</svg>";
 
+    function setSidebarCollapsed(collapsed) {
+        appShell.classList.toggle("sidebar-collapsed", collapsed);
+        collapseSidebarBtn.setAttribute("aria-expanded", String(!collapsed));
+        collapseSidebarBtn.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+        try {
+            localStorage.setItem("sidebar_collapsed", collapsed ? "1" : "0");
+        } catch (_) {
+            /* ignore storage restrictions */
+        }
+    }
+
+    function restoreSidebarState() {
+        try {
+            if (localStorage.getItem("sidebar_collapsed") === "1") {
+                setSidebarCollapsed(true);
+            }
+        } catch (_) {
+            /* ignore */
+        }
+    }
+
     function escapeHtml(text) {
         return String(text)
             .replace(/&/g, "&amp;")
@@ -93,7 +119,6 @@
         return "#";
     }
 
-    // Lightweight, XSS-safe Markdown renderer with code block copy headers
     function renderMarkdown(raw) {
         if (!raw) return "";
         const codeBlocks = [];
@@ -115,18 +140,13 @@
         });
 
         text = escapeHtml(text);
-
-        // Inline code
         text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-        // Links
         text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
             return `<a href="${escapeHtml(sanitizeUrl(url))}" target="_blank" rel="noopener noreferrer">${label}</a>`;
         });
-        // Bold & italic
         text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
         text = text.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
 
-        // Paragraphs & lists
         const lines = text.split("\n");
         const out = [];
         let inUl = false;
@@ -302,7 +322,7 @@
 
         const avatar = document.createElement("div");
         avatar.className = "assistant-avatar";
-        avatar.innerHTML = SVG_SPARK;
+        avatar.innerHTML = SVG_LOGO;
 
         const body = document.createElement("div");
         body.className = "assistant-body";
@@ -645,7 +665,6 @@
                 }, 1500);
             });
 
-            // Keep sidebar order synced
             const tRes = await fetch("/api/threads");
             const tData = await tRes.json();
             state.threads = tData.threads || state.threads;
@@ -664,6 +683,26 @@
     }
 
     // Event wiring
+    collapseSidebarBtn.addEventListener("click", () => {
+        const isCollapsed = appShell.classList.contains("sidebar-collapsed");
+        setSidebarCollapsed(!isCollapsed);
+    });
+
+    brandHome.addEventListener("click", () => {
+        if (appShell.classList.contains("sidebar-collapsed")) {
+            setSidebarCollapsed(false);
+        }
+    });
+
+    expandSearchBtn.addEventListener("click", () => {
+        setSidebarCollapsed(false);
+        setTimeout(() => searchInput.focus(), 220);
+    });
+
+    expandChatsBtn.addEventListener("click", () => {
+        setSidebarCollapsed(false);
+    });
+
     openSidebarBtn.addEventListener("click", () => toggleSidebar(true));
     closeSidebarBtn.addEventListener("click", () => toggleSidebar(false));
     sidebarBackdrop.addEventListener("click", () => toggleSidebar(false));
@@ -717,5 +756,8 @@
     });
 
     // Initialize
+    restoreSidebarState();
     fetchThreads();
 })();
+
+
