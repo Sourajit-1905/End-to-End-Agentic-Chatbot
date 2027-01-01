@@ -120,9 +120,22 @@ def _ensure_thread_access(thread_id: str, user_id: str) -> None:
         raise HTTPException(status_code=403, detail="You do not have access to this conversation.")
 
 
+def _next_user_chat_name(user_id: str) -> str:
+    existing = _user_threads(user_id)
+    used_nums = []
+    for _tid, name in existing:
+        match = re.fullmatch(r"Chat\s+(\d+)", (name or "").strip())
+        if match:
+            used_nums.append(int(match.group(1)))
+    next_num = max(used_nums, default=0) + 1
+    return f"Chat {next_num}"
+
+
 def _create_owned_thread(user_id: str) -> str:
     new_id = generate_thread_id()
+    default_name = _next_user_chat_name(user_id)
     create_chat(new_id)
+    rename_chat(new_id, default_name)
     touch_chat(new_id)
     assign_thread_to_user(new_id, user_id)
     return new_id
@@ -182,7 +195,9 @@ def on_startup():
     init_auth_db()
 
 
+# ---------------------------------------------------------------------------
 # Authentication API Endpoints
+# ---------------------------------------------------------------------------
 @app.post("/api/auth/signup")
 def auth_signup(body: SignupRequest, response: Response):
     try:
@@ -290,7 +305,9 @@ def auth_reset_password(body: ResetPasswordRequest):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------------
 # User-Scoped Conversation Endpoints
+# ---------------------------------------------------------------------------
 @app.get("/api/threads")
 def list_threads(response: Response, user: dict = Depends(get_current_user)):
     response.headers["Cache-Control"] = "no-store"
@@ -560,4 +577,10 @@ if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000"))
     is_prod = os.getenv("ENV", "development").lower() == "production" or bool(os.getenv("RENDER"))
     uvicorn.run("server:app", host="0.0.0.0", port=port, reload=not is_prod)
+
+
+
+
+
+
 
