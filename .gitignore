@@ -18,6 +18,8 @@ chatbot.db
 chatbot.db-shm
 chatbot.db-wal
 
+*.db
+
 # FAISS vector database
 faiss_index/
 
@@ -31,3 +33,4 @@ Thumbs.db
 
 phases.txt
 Group44_new.pdf
+

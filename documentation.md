@@ -696,3 +696,91 @@ The following existing features remain unchanged:
 - **Database Maintenance:** Prevents unnecessary accumulation of conversation checkpoints.
 - **State Consistency:** Maintains synchronization between Streamlit and SQLite.
 - **Scalability:** Establishes a foundation for additional conversation management features.
+
+
+
+# Phase 10: Login & Signup with Authentication
+
+## What this phase is
+
+This phase introduces user authentication into the agentic chatbot using HTML, CSS, JavaScript, and Python. It allows users to create accounts, log in, and access their own private conversations.
+
+## What it does
+
+- Implements user signup, login, and logout.
+- Uses `auth.py` for backend authentication and `auth.js` for frontend authentication.
+- Stores user accounts in SQLite.
+- Associates conversations with individual users.
+- Maintains authenticated user sessions.
+- Restricts chatbot access to authenticated users.
+- Displays appropriate success and error messages.
+- Replaces the Streamlit frontend with HTML, CSS, and JavaScript.
+
+## Technologies used
+
+- HTML
+- CSS
+- JavaScript
+- Python
+- SQLite
+- LangGraph
+
+## Authentication Workflow
+
+```mermaid
+flowchart TD
+    A[Open Chatbot Application] --> B{Authenticated?}
+    B -->|Yes| C[Chat Dashboard]
+    B -->|No| D[Login / Signup Page]
+    D --> E{Existing User?}
+    E -->|Yes| F[Login]
+    E -->|No| G[Signup]
+    G --> H[Create Account]
+    H --> F
+    F --> I{Valid Credentials?}
+    I -->|Yes| J[Create Session]
+    J --> C
+    I -->|No| K[Display Error]
+    K --> F
+    C --> L[Logout]
+    L --> D
+```
+
+## Frontend and Backend Communication
+
+```mermaid
+flowchart LR
+    A[HTML] --> D[auth.js]
+    B[CSS] --> A
+    D --> E[auth.py]
+    E --> F[(SQLite Database)]
+    E --> D
+    D --> G[Chat Dashboard]
+```
+
+## User-Specific Conversation Workflow
+
+```mermaid
+flowchart TD
+    A[Authenticated User] --> B[Retrieve User ID]
+    B --> C[Fetch User Conversations]
+    C --> D[Display Chat History]
+    D --> E[Create / Rename / Delete Chat]
+    E --> F[Update User-Specific Database Records]
+```
+
+## Files involved
+
+| File | Responsibility |
+|---|---|
+| `auth.py` | Backend authentication and session management |
+| `auth.js` | Frontend authentication and API communication |
+| `login.html` | Login interface |
+| `signup.html` | Signup interface |
+| `style.css` | Authentication page styling |
+| `chatbot.db` | User accounts and conversation storage |
+
+## Final Outcome
+
+A fully authenticated agentic chatbot with a custom HTML, CSS, and JavaScript frontend, persistent user accounts, session management, and isolated conversation histories.
+

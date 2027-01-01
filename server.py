@@ -1,15 +1,47 @@
 import io
 import json
+import os
 import re
 from pathlib import Path
 from typing import List, Optional
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from dotenv import load_dotenv
+from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from pydantic import BaseModel
+
+load_dotenv()
+
+from auth import (
+    COOKIE_NAME,
+    REQUIRE_EMAIL_VERIFICATION,
+    assign_thread_to_user,
+    clear_session_cookie,
+    create_user,
+    get_current_user,
+    get_optional_user,
+    get_thread_owner,
+    get_user_by_email,
+    get_user_by_id,
+    get_user_thread_ids,
+    init_auth_db,
+    mark_user_verified,
+    public_user,
+    remove_thread_ownership,
+    rotate_reset_nonce,
+    rotate_verify_nonce,
+    send_password_reset_email,
+    send_verification_email,
+    set_session_cookie,
+    update_user_password,
+    verify_email_token,
+    verify_password,
+    VERIFY_EXPIRE_SECONDS,
+    RESET_EXPIRE_SECONDS,
+)
 
 from chatbot.graph import chatbot, get_all_threads
 from chatbot.services.chat_metadata import (
@@ -53,6 +85,47 @@ class _UploadedFileAdapter(io.BytesIO):
 
 class RenameRequest(BaseModel):
     name: str
+
+
+class SignupRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class EmailRequest(BaseModel):
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    password: str
+
+
+def _user_threads(user_id: str) -> List[tuple]:
+    owned = get_user_thread_ids(user_id)
+    return [(tid, name) for tid, name in get_chat_threads() if tid in owned]
+
+
+def _ensure_thread_access(thread_id: str, user_id: str) -> None:
+    owner = get_thread_owner(thread_id)
+    if owner is None:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    if owner != user_id:
+        raise HTTPException(status_code=403, detail="You do not have access to this conversation.")
+
+
+def _create_owned_thread(user_id: str) -> str:
+    new_id = generate_thread_id()
+    create_chat(new_id)
+    touch_chat(new_id)
+    assign_thread_to_user(new_id, user_id)
+    return new_id
 
 
 def _extract_tavily_sources(tool_message: ToolMessage) -> List[dict]:
@@ -106,16 +179,122 @@ def _sse(payload: dict) -> str:
 def on_startup():
     initialize_metadata_db()
     sync_existing_threads(get_all_threads())
+    init_auth_db()
 
 
+# Authentication API Endpoints
+@app.post("/api/auth/signup")
+def auth_signup(body: SignupRequest, response: Response):
+    try:
+        user = create_user(body.name, body.email, body.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    # Do NOT assign existing pre-auth chats to new accounts.
+    # Every newly registered user starts with an empty, private chat history.
+    if REQUIRE_EMAIL_VERIFICATION:
+        try:
+            send_verification_email(user)
+        except Exception as exc:
+            print(f"[AUTH EMAIL ERROR] Verification email failed: {exc}")
+        return {
+            "auto_logged_in": False,
+            "message": "Account created. Check your email (or server terminal in dev mode) to verify your account before signing in.",
+        }
+
+    mark_user_verified(user["id"])
+    user = get_user_by_id(user["id"]) or user
+    set_session_cookie(response, user)
+    return {"auto_logged_in": True, "user": public_user(user)}
+
+
+@app.post("/api/auth/login")
+def auth_login(body: LoginRequest, response: Response):
+    user = get_user_by_email(body.email)
+    if not user or not verify_password(user["password_hash"], body.password):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    if REQUIRE_EMAIL_VERIFICATION and not user["is_verified"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email address before signing in.",
+        )
+
+    set_session_cookie(response, user)
+    return {"user": public_user(user)}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(response: Response):
+    clear_session_cookie(response)
+    response.headers["Cache-Control"] = "no-store"
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def auth_me(response: Response, user: dict = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return {"user": public_user(user)}
+
+
+@app.get("/api/auth/verify-email")
+def auth_verify_email(token: str):
+    data = verify_email_token(token, "verify", VERIFY_EXPIRE_SECONDS)
+    if not data:
+        return RedirectResponse(url="/login?verify_error=1", status_code=302)
+    user = get_user_by_id(str(data.get("uid", "")))
+    if not user or user["verify_nonce"] != data.get("nonce"):
+        return RedirectResponse(url="/login?verify_error=1", status_code=302)
+    mark_user_verified(user["id"])
+    return RedirectResponse(url="/login?verified=1", status_code=302)
+
+
+@app.post("/api/auth/resend-verification")
+def auth_resend_verification(body: EmailRequest):
+    user = get_user_by_email(body.email)
+    if user and not user["is_verified"]:
+        new_nonce = rotate_verify_nonce(user["id"])
+        user["verify_nonce"] = new_nonce
+        try:
+            send_verification_email(user)
+        except Exception as exc:
+            print(f"[AUTH EMAIL ERROR] Resend verification failed: {exc}")
+    return {"message": "If your account exists and is unverified, a fresh verification link has been sent."}
+
+
+@app.post("/api/auth/forgot-password")
+def auth_forgot_password(body: EmailRequest):
+    user = get_user_by_email(body.email)
+    if user:
+        new_nonce = rotate_reset_nonce(user["id"])
+        user["reset_nonce"] = new_nonce
+        try:
+            send_password_reset_email(user)
+        except Exception as exc:
+            print(f"[AUTH EMAIL ERROR] Password reset email failed: {exc}")
+    return {"message": "If an account exists for that email, a password reset link has been sent."}
+
+
+@app.post("/api/auth/reset-password")
+def auth_reset_password(body: ResetPasswordRequest):
+    data = verify_email_token(body.token, "reset", RESET_EXPIRE_SECONDS)
+    if not data:
+        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired.")
+    user = get_user_by_id(str(data.get("uid", "")))
+    if not user or user["reset_nonce"] != data.get("nonce"):
+        raise HTTPException(status_code=400, detail="This reset link has already been used or expired.")
+    try:
+        update_user_password(user["id"], body.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+# User-Scoped Conversation Endpoints
 @app.get("/api/threads")
-def list_threads():
-    threads = get_chat_threads()
-    if not threads:
-        new_id = generate_thread_id()
-        create_chat(new_id)
-        touch_chat(new_id)
-        threads = get_chat_threads()
+def list_threads(response: Response, user: dict = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    threads = _user_threads(user["id"])
     return {
         "threads": [
             {"id": tid, "name": name}
@@ -125,18 +304,17 @@ def list_threads():
 
 
 @app.post("/api/threads")
-def create_new_thread():
-    new_id = generate_thread_id()
-    create_chat(new_id)
-    touch_chat(new_id)
-    threads = get_chat_threads()
+def create_new_thread(user: dict = Depends(get_current_user)):
+    new_id = _create_owned_thread(user["id"])
+    threads = _user_threads(user["id"])
     name = next((n for tid, n in threads if tid == new_id), "New conversation")
     return {"id": new_id, "name": name}
 
 
 @app.get("/api/threads/{thread_id}")
-def get_thread_messages(thread_id: str):
-    create_chat(thread_id)
+def get_thread_messages(thread_id: str, response: Response, user: dict = Depends(get_current_user)):
+    _ensure_thread_access(thread_id, user["id"])
+    response.headers["Cache-Control"] = "no-store"
     touch_chat(thread_id)
     raw_messages = load_conversation(thread_id)
     messages = format_message_history(raw_messages)
@@ -144,7 +322,8 @@ def get_thread_messages(thread_id: str):
 
 
 @app.patch("/api/threads/{thread_id}")
-def rename_existing_thread(thread_id: str, body: RenameRequest):
+def rename_existing_thread(thread_id: str, body: RenameRequest, user: dict = Depends(get_current_user)):
+    _ensure_thread_access(thread_id, user["id"])
     new_name = body.name.strip()
     if not new_name:
         raise HTTPException(status_code=400, detail="Conversation name cannot be empty.")
@@ -153,15 +332,12 @@ def rename_existing_thread(thread_id: str, body: RenameRequest):
 
 
 @app.delete("/api/threads/{thread_id}")
-def delete_existing_thread(thread_id: str):
+def delete_existing_thread(thread_id: str, user: dict = Depends(get_current_user)):
+    _ensure_thread_access(thread_id, user["id"])
     delete_conversation_checkpoint(thread_id)
     delete_chat_metadata(thread_id)
-    remaining = get_chat_threads()
-    if not remaining:
-        new_id = generate_thread_id()
-        create_chat(new_id)
-        touch_chat(new_id)
-        remaining = get_chat_threads()
+    remove_thread_ownership(thread_id)
+    remaining = _user_threads(user["id"])
     return {
         "deleted": thread_id,
         "threads": [{"id": tid, "name": name} for tid, name in remaining],
@@ -170,10 +346,17 @@ def delete_existing_thread(thread_id: str):
 
 @app.post("/api/chat/stream")
 async def chat_stream(
-    thread_id: str = Form(...),
+    thread_id: str = Form(""),
     message: str = Form(""),
     files: Optional[List[UploadFile]] = File(default=None),
+    user: dict = Depends(get_current_user),
 ):
+    clean_thread_id = thread_id.strip()
+    if clean_thread_id:
+        _ensure_thread_access(clean_thread_id, user["id"])
+    else:
+        clean_thread_id = _create_owned_thread(user["id"])
+
     user_text = message.strip()
     attachment_contexts = []
     attachment_names = []
@@ -228,7 +411,7 @@ async def chat_stream(
             "and answer using their contents."
         )
 
-    create_chat(thread_id)
+    create_chat(clean_thread_id)
     attached_context = "\n\n".join(attachment_contexts)
 
     user_message = HumanMessage(
@@ -242,11 +425,12 @@ async def chat_stream(
     def event_generator():
         yield _sse({
             "type": "meta",
+            "thread_id": clean_thread_id,
             "attachments": attachment_names,
             "warnings": warnings,
         })
 
-        config = {"configurable": {"thread_id": thread_id}}
+        config = {"configurable": {"thread_id": clean_thread_id}}
 
         try:
             for stream_mode, chunk in chatbot.stream(
@@ -312,7 +496,7 @@ async def chat_stream(
                                     "sources": sources,
                                 })
 
-            touch_chat(thread_id)
+            touch_chat(clean_thread_id)
             yield _sse({"type": "done"})
         except Exception as exc:
             yield _sse({"type": "error", "message": str(exc)})
@@ -331,21 +515,49 @@ async def chat_stream(
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon():
+    ico_path = WEB_DIR / "assets" / "favicon.ico"
+    if ico_path.exists():
+        return FileResponse(str(ico_path), media_type="image/x-icon")
+    return FileResponse(str(WEB_DIR / "assets" / "logo.svg"), media_type="image/svg+xml")
+
+
+@app.get("/login")
+def serve_login(session_cookie: Optional[str] = Cookie(default=None, alias=COOKIE_NAME)):
+    if get_optional_user(session_cookie):
+        return RedirectResponse(url="/", status_code=302)
+    return FileResponse(str(WEB_DIR / "login.html"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/signup")
+def serve_signup(session_cookie: Optional[str] = Cookie(default=None, alias=COOKIE_NAME)):
+    if get_optional_user(session_cookie):
+        return RedirectResponse(url="/", status_code=302)
+    return FileResponse(str(WEB_DIR / "signup.html"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/forgot-password")
+def serve_forgot():
+    return FileResponse(str(WEB_DIR / "forgot-password.html"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/reset-password")
+def serve_reset():
+    return FileResponse(str(WEB_DIR / "reset-password.html"), headers={"Cache-Control": "no-store"})
+
+
 @app.get("/")
-def serve_index():
-    return FileResponse(str(WEB_DIR / "index.html"))
+def serve_index(session_cookie: Optional[str] = Cookie(default=None, alias=COOKIE_NAME)):
+    if not get_optional_user(session_cookie):
+        return RedirectResponse(url="/login", status_code=302)
+    return FileResponse(str(WEB_DIR / "index.html"), headers={"Cache-Control": "no-store"})
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("server:app", host="0.0.0.0", port=8000, reload=True)
-
-
-
-
-
-
-
-
+    port = int(os.getenv("PORT", "8000"))
+    is_prod = os.getenv("ENV", "development").lower() == "production" or bool(os.getenv("RENDER"))
+    uvicorn.run("server:app", host="0.0.0.0", port=port, reload=not is_prod)
 

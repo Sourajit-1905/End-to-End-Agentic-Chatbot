@@ -44,6 +44,96 @@
     const deleteModalText = document.getElementById("deleteModalText");
     const deleteCancelBtn = document.getElementById("deleteCancelBtn");
     const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
+    const userAvatar = document.getElementById("userAvatar");
+    const userName = document.getElementById("userName");
+    const userEmail = document.getElementById("userEmail");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    function clearThreadUrlParam() {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("thread_id")) {
+            url.searchParams.delete("thread_id");
+            window.history.replaceState({}, "", url.pathname + url.search);
+        }
+    }
+
+    function resetChatWorkspace() {
+        state.threads = [];
+        state.activeThreadId = null;
+        state.pendingFiles = [];
+        state.renameTargetId = null;
+        state.deleteTargetId = null;
+        if (threadList) threadList.innerHTML = "";
+        if (messagesEl) messagesEl.innerHTML = "";
+        if (welcomeScreen) welcomeScreen.hidden = false;
+        if (activeTitle) activeTitle.textContent = "New conversation";
+        if (renameTopBtn) renameTopBtn.disabled = true;
+        if (searchInput) searchInput.value = "";
+        renderAttachments();
+        clearThreadUrlParam();
+    }
+
+    function showEmptyState() {
+        state.activeThreadId = null;
+        messagesEl.innerHTML = "";
+        welcomeScreen.hidden = false;
+        activeTitle.textContent = "New conversation";
+        if (renameTopBtn) renameTopBtn.disabled = true;
+        clearThreadUrlParam();
+        renderThreads();
+    }
+
+    async function authFetch(url, options = {}) {
+        const res = await fetch(url, {
+            ...options,
+            credentials: "same-origin",
+            cache: "no-store",
+        });
+        if (res.status === 401) {
+            resetChatWorkspace();
+            window.location.replace("/login?expired=1");
+            throw new Error("Session expired.");
+        }
+        return res;
+    }
+
+    function renderUser(user) {
+        if (!user) return;
+        const displayName = user.name || "Account";
+        const initials = displayName
+            .trim()
+            .split(/\s+/)
+            .map((part) => part[0] || "")
+            .join("")
+            .slice(0, 2)
+            .toUpperCase() || "U";
+        if (userAvatar) {
+            userAvatar.textContent = initials;
+            userAvatar.setAttribute("data-tooltip", displayName);
+        }
+        if (userName) userName.textContent = displayName;
+        if (userEmail) userEmail.textContent = user.email || "";
+    }
+
+    async function loadCurrentUser() {
+        const res = await authFetch("/api/auth/me");
+        const data = await res.json();
+        renderUser(data.user);
+        return data.user;
+    }
+
+    async function handleLogout() {
+        try {
+            await fetch("/api/auth/logout", {
+                method: "POST",
+                credentials: "same-origin",
+                cache: "no-store",
+            });
+        } finally {
+            resetChatWorkspace();
+            window.location.replace("/login");
+        }
+    }
 
     const SVG_LOGO =
         '<svg class="logo-svg" viewBox="0 0 32 32" width="21" height="21" aria-hidden="true">' +
@@ -222,6 +312,7 @@
     function updateHeaderTitle() {
         const found = state.threads.find((t) => t.id === state.activeThreadId);
         activeTitle.textContent = found ? found.name : "New conversation";
+        if (renameTopBtn) renameTopBtn.disabled = !found;
     }
 
     function renderThreads() {
@@ -378,6 +469,7 @@
     }
 
     function renderAttachments() {
+        if (!attachmentStrip) return;
         attachmentStrip.innerHTML = "";
         if (state.pendingFiles.length === 0) {
             attachmentStrip.hidden = true;
@@ -404,7 +496,7 @@
     }
 
     async function fetchThreads(selectId = null) {
-        const res = await fetch("/api/threads");
+        const res = await authFetch("/api/threads");
         const data = await res.json();
         state.threads = data.threads || [];
 
@@ -415,6 +507,10 @@
             state.activeThreadId = urlId;
         } else if (state.threads.length > 0) {
             state.activeThreadId = state.threads[0].id;
+            clearThreadUrlParam();
+        } else {
+            showEmptyState();
+            return;
         }
 
         renderThreads();
@@ -426,7 +522,15 @@
     }
 
     async function loadThread(threadId) {
+        const res = await authFetch(`/api/threads/${encodeURIComponent(threadId)}`);
+        if (!res.ok) {
+            clearThreadUrlParam();
+            await fetchThreads();
+            return;
+        }
+        const data = await res.json();
         state.activeThreadId = threadId;
+
         const url = new URL(window.location.href);
         url.searchParams.set("thread_id", threadId);
         window.history.replaceState({}, "", url.toString());
@@ -434,10 +538,7 @@
         renderThreads();
         updateHeaderTitle();
 
-        const res = await fetch(`/api/threads/${encodeURIComponent(threadId)}`);
-        const data = await res.json();
         const msgs = data.messages || [];
-
         messagesEl.innerHTML = "";
         if (msgs.length === 0) {
             welcomeScreen.hidden = false;
@@ -457,7 +558,8 @@
 
     async function createNewChat() {
         if (state.isStreaming) return;
-        const res = await fetch("/api/threads", { method: "POST" });
+        const res = await authFetch("/api/threads", { method: "POST" });
+        if (!res.ok) return;
         const data = await res.json();
         state.threads.unshift({ id: data.id, name: data.name });
         await loadThread(data.id);
@@ -480,11 +582,15 @@
     async function submitRename() {
         const newName = renameInput.value.trim();
         if (!newName || !state.renameTargetId) return;
-        await fetch(`/api/threads/${encodeURIComponent(state.renameTargetId)}`, {
+        const res = await authFetch(`/api/threads/${encodeURIComponent(state.renameTargetId)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: newName }),
         });
+        if (!res.ok) {
+            closeRenameModal();
+            return;
+        }
         const target = state.threads.find((t) => t.id === state.renameTargetId);
         if (target) target.name = newName;
         closeRenameModal();
@@ -506,14 +612,20 @@
     async function confirmDelete() {
         if (!state.deleteTargetId) return;
         const targetId = state.deleteTargetId;
-        const res = await fetch(`/api/threads/${encodeURIComponent(targetId)}`, {
+        const res = await authFetch(`/api/threads/${encodeURIComponent(targetId)}`, {
             method: "DELETE",
         });
+        if (!res.ok) {
+            closeDeleteModal();
+            return;
+        }
         const data = await res.json();
         state.threads = data.threads || [];
         closeDeleteModal();
 
-        if (state.activeThreadId === targetId && state.threads.length > 0) {
+        if (state.threads.length === 0) {
+            showEmptyState();
+        } else if (state.activeThreadId === targetId) {
             await loadThread(state.threads[0].id);
         } else {
             renderThreads();
@@ -527,6 +639,20 @@
         const filesToSend = [...state.pendingFiles];
 
         if (!text && filesToSend.length === 0) return;
+
+        // Lazily create a private thread owned by this user on the very first message
+        if (!state.activeThreadId) {
+            const createRes = await authFetch("/api/threads", { method: "POST" });
+            if (!createRes.ok) return;
+            const created = await createRes.json();
+            state.activeThreadId = created.id;
+            state.threads.unshift({ id: created.id, name: created.name });
+            const url = new URL(window.location.href);
+            url.searchParams.set("thread_id", created.id);
+            window.history.replaceState({}, "", url.toString());
+            renderThreads();
+            updateHeaderTitle();
+        }
 
         const displayPrompt =
             text || "Please analyze the attached document(s) and answer using their contents.";
@@ -560,7 +686,7 @@
         let usedTools = false;
 
         try {
-            const response = await fetch("/api/chat/stream", {
+            const response = await authFetch("/api/chat/stream", {
                 method: "POST",
                 body: formData,
             });
@@ -586,12 +712,17 @@
                     if (!chunk.startsWith("data: ")) continue;
                     const evt = JSON.parse(chunk.slice(6));
 
-                    if (evt.type === "meta" && Array.isArray(evt.warnings)) {
-                        for (const warn of evt.warnings) {
-                            const bar = document.createElement("div");
-                            bar.className = "warning-bar";
-                            bar.textContent = warn;
-                            shell.warningsEl.appendChild(bar);
+                    if (evt.type === "meta") {
+                        if (evt.thread_id && evt.thread_id !== state.activeThreadId) {
+                            state.activeThreadId = evt.thread_id;
+                        }
+                        if (Array.isArray(evt.warnings)) {
+                            for (const warn of evt.warnings) {
+                                const bar = document.createElement("div");
+                                bar.className = "warning-bar";
+                                bar.textContent = warn;
+                                shell.warningsEl.appendChild(bar);
+                            }
                         }
                     } else if (evt.type === "tool_start") {
                         usedTools = true;
@@ -665,10 +796,11 @@
                 }, 1500);
             });
 
-            const tRes = await fetch("/api/threads");
+            const tRes = await authFetch("/api/threads");
             const tData = await tRes.json();
             state.threads = tData.threads || state.threads;
             renderThreads();
+            updateHeaderTitle();
         } catch (error) {
             shell.card.textContent = `Error: ${error.message}`;
             if (usedTools) {
@@ -755,9 +887,15 @@
         });
     });
 
+    if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
+
     // Initialize
     restoreSidebarState();
-    fetchThreads();
+    loadCurrentUser()
+        .then(() => fetchThreads())
+        .catch(() => { });
 })();
+
+
 
 
