@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -6,8 +7,18 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-DATABASE_PATH = PROJECT_ROOT / "chatbot.db"
+# On Render, attach a Persistent Disk (e.g. /var/data) and set DATA_DIR=/var/data
+DATA_DIR = Path(os.getenv("DATA_DIR", str(PROJECT_ROOT)))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-FAISS_INDEX_DIR = PROJECT_ROOT / "faiss_index"
+DATABASE_PATH = Path(os.getenv("CHATBOT_DB_PATH", str(DATA_DIR / "chatbot.db")))
 
-LLM_MODEL = "gemini-3.5-flash-lite"
+FAISS_INDEX_DIR = Path(os.getenv("FAISS_INDEX_DIR", str(PROJECT_ROOT / "faiss_index")))
+
+LLM_MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
+
+
+
+
+
+

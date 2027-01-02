@@ -784,3 +784,310 @@ flowchart TD
 
 A fully authenticated agentic chatbot with a custom HTML, CSS, and JavaScript frontend, persistent user accounts, session management, and isolated conversation histories.
 
+
+
+# Phase 10: Integrating MCP Server with HITL
+
+## Description
+
+This phase integrates the **Model Context Protocol (MCP)** and **Human-in-the-Loop (HITL)** into the existing LangGraph chatbot.
+
+MCP allows the agent to dynamically discover and use external tools without manually implementing each tool in the backend.
+
+HITL allows users to approve or deny sensitive tool executions before the agent proceeds.
+
+## What this phase does
+
+- Supports dynamic MCP tool discovery and registration.
+- Supports local (`stdio`) and remote (`streamable_http`) MCP servers.
+- Converts discovered tools into LangChain `StructuredTools`.
+- Allows users to configure their own MCP servers.
+- Supports shared, read-only MCP servers.
+- Allows users to enable or disable individual tools.
+- Encrypts sensitive MCP server configurations.
+- Introduces an approval gate for sensitive tool executions.
+- Supports workflow interruption and resumption using LangGraph checkpoints.
+- Displays approval cards using the existing HTML, CSS, and JavaScript frontend.
+
+---
+
+## MCP Workflow
+
+```mermaid
+flowchart TD
+    A["User Request"] --> B["LangGraph Agent"]
+    B --> C["Discover MCP Tools"]
+    C --> D["Select Appropriate Tool"]
+    D --> E["HITL Gate"]
+    E --> F{"Approval Required?"}
+
+    F -->|No| G["Execute MCP Tool"]
+    F -->|Yes| H["Pause Execution"]
+
+    H --> I{"User Decision"}
+    I -->|Approve| G
+    I -->|Deny| J["Return Denial to Agent"]
+
+    G --> K["Return Tool Result"]
+    K --> B
+    J --> B
+    B --> L["Final Response"]
+```
+
+---
+
+## MCP Server Integration
+
+### How it works
+
+- The MCP manager establishes connections using the official Python MCP SDK.
+- A background asyncio event loop manages MCP server sessions.
+- The LangGraph adapter converts discovered tools into `StructuredTools`.
+- Pydantic schemas are generated from MCP tool input schemas.
+- Enabled tools are registered dynamically with the agent.
+
+### Tool Naming Convention
+
+```text
+mcp__<server_slug>__<tool_slug>
+```
+
+### Architecture
+
+```mermaid
+flowchart LR
+    A["LangGraph Agent"] --> B["MCP Adapter"]
+    B --> C["MCP Manager"]
+    C --> D["Local MCP Server"]
+    C --> E["Remote MCP Server"]
+    D --> F["Discovered Tools"]
+    E --> F
+    F --> G["StructuredTools"]
+    G --> A
+```
+
+---
+
+## Human-in-the-Loop (HITL)
+
+### How it works
+
+- The `hitl_gate` node is placed between `chat_node` and the tools node.
+- Sensitive MCP tool executions interrupt the graph.
+- The frontend displays an approval card.
+- The user can approve or deny the requested operation.
+- The graph resumes using `Command(resume=...)`.
+- Denied tools are not executed.
+
+### Approval Conditions
+
+Approval is required when:
+
+- A tool is identified as sensitive through keyword detection.
+- The server has `require_approval_all` enabled.
+- Individual tool approval is enabled through the MCP settings drawer.
+
+### HITL Workflow
+
+```mermaid
+flowchart TD
+    A["Chat Node"] --> B["HITL Gate"]
+    B --> C{"Approval Required?"}
+
+    C -->|No| D["Execute Tool"]
+    C -->|Yes| E["Interrupt Graph"]
+
+    E --> F["Display Approval Card"]
+    F --> G{"User Decision"}
+
+    G -->|Approve| H["Resume Graph"]
+    H --> D
+
+    G -->|Deny| I["Return Denial to Agent"]
+
+    D --> J["Return Tool Result"]
+    J --> A
+    I --> A
+```
+
+---
+
+## User-Specific MCP Server Management
+
+- Private MCP servers are associated with their respective user IDs.
+- Server configurations are stored in the `mcp_servers` table inside `auth.db`.
+- Sensitive headers and environment variables are encrypted using Fernet.
+- Shared MCP servers can be configured through environment variables.
+- Users cannot access another user's private MCP configurations.
+
+### Database Architecture
+
+```mermaid
+flowchart LR
+    A["Authenticated User"] --> B["MCP Store"]
+    B --> C[("auth.db")]
+    C --> D["Users Table"]
+    C --> E["mcp_servers Table"]
+    D -->|User Ownership| E
+    B --> F["Load Available MCP Tools"]
+    F --> G["LangGraph Agent"]
+```
+
+### Automatic Database Initialization
+
+The following functions are called during server startup:
+
+```python
+init_mcp_db()
+load_global_servers_from_env()
+```
+
+This initializes the MCP storage without affecting existing user accounts or conversation history.
+
+---
+
+## Updated LangGraph Workflow
+
+```mermaid
+flowchart TD
+    A["Start"] --> B["Chat Node"]
+    B --> C{"Tool Required?"}
+
+    C -->|No| D["End"]
+    C -->|Yes| E["HITL Gate"]
+
+    E --> F{"Approval Required?"}
+
+    F -->|No| G["Tools Node"]
+    F -->|Yes| H["Interrupt and Wait"]
+
+    H --> I{"User Decision"}
+    I -->|Approve| G
+    I -->|Deny| J["Return Denial"]
+
+    G --> K["Existing Tools"]
+    G --> L["MCP Tools"]
+
+    K --> B
+    L --> B
+    J --> B
+```
+
+---
+
+## Frontend Integration
+
+- Adds an MCP server management drawer.
+- Displays discovered MCP tools.
+- Allows tool activation and deactivation.
+- Provides individual tool approval settings.
+- Displays inline glassmorphism-based approval cards.
+- Uses SSE events to notify the frontend of pending approvals.
+
+### Approval Card
+
+The approval card displays:
+
+- Server name.
+- Tool name.
+- Reason for approval.
+- Tool arguments.
+- Approve & Run button.
+- Deny button.
+
+### Approval Endpoint
+
+```http
+POST /api/chat/hitl/respond
+```
+
+The endpoint verifies conversation ownership and resumes the interrupted workflow based on the user's decision.
+
+---
+
+## Environment Configuration
+
+| Environment Variable | Purpose |
+|---|---|
+| `MCP_ENCRYPTION_KEY` | Encrypts sensitive MCP configurations. |
+| `AUTH_SECRET_KEY` | Fallback encryption key. |
+| `MCP_ALLOW_STDIO` | Enables local MCP connections. |
+| `MCP_ALLOWED_STDIO_COMMANDS` | Defines permitted server commands. |
+| `MCP_ALLOW_INSECURE_HTTP` | Allows HTTP during local development. |
+| `MCP_CONNECT_TIMEOUT_SECONDS` | Controls connection timeout. |
+| `MCP_TOOL_TIMEOUT_SECONDS` | Controls tool execution timeout. |
+| `MCP_MAX_TOOL_OUTPUT_CHARS` | Limits tool response size. |
+| `MCP_GLOBAL_SERVERS_JSON` | Configures shared MCP servers. |
+| `DATA_DIR` | Application data directory. |
+| `CHATBOT_DB_PATH` | Chatbot database location. |
+| `FAISS_INDEX_DIR` | Vector index location. |
+| `LLM_MODEL` | Language model configuration. |
+
+The updated `.env.example` contains the configuration templates.
+
+---
+
+## Files Added
+
+### 1. `chatbot/mcp/manager.py`
+
+- Manages MCP server connections and sessions.
+- Handles dynamic tool discovery.
+
+### 2. `chatbot/mcp/langgraph_adapter.py`
+
+- Converts MCP tools into LangChain StructuredTools.
+- Generates tool input schemas.
+
+### 3. `chatbot/mcp/store.py`
+
+- Manages user-specific MCP server configurations.
+- Handles encrypted configuration storage.
+
+## Files Modified
+
+| File | Changes |
+|---|---|
+| `chatbot/graph.py` | MCP integration and HITL approval gate. |
+| `server.py` | MCP management and approval endpoints. |
+| `web/app.js` | MCP settings and approval interactions. |
+| `web/styles.css` | MCP drawer and approval card styling. |
+| `.env.example` | MCP environment configurations. |
+| `auth.db` | New `mcp_servers` table. |
+
+---
+
+## Existing Functionality
+
+The following features remain unchanged:
+
+- LangGraph chatbot workflow.
+- Conversation persistence.
+- Token-by-token streaming.
+- Multiple independent conversations.
+- Chat creation and deletion.
+- Existing tool calling.
+- RAG document retrieval.
+- User authentication.
+- User-specific conversation history.
+- Custom HTML, CSS, and JavaScript frontend.
+
+---
+
+## Expected Outcome
+
+- The chatbot can dynamically discover and execute MCP tools.
+- Users can manage their own MCP servers.
+- Sensitive tool executions can be approved or denied.
+- Interrupted workflows can resume from saved checkpoints.
+- MCP configurations remain isolated between users.
+- Existing tools and RAG functionality continue to operate alongside MCP tools.
+
+## Benefits
+
+- **Extensibility:** Integrates additional tools without manually implementing each one.
+- **Human Control:** Requires user approval for sensitive operations.
+- **User Isolation:** Maintains separate MCP configurations.
+- **Secret Protection:** Encrypts sensitive server configurations.
+- **Workflow Persistence:** Supports interruption and resumption.
+- **Improved User Experience:** Provides interactive approval cards within the chatbot.

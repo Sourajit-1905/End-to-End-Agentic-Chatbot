@@ -167,6 +167,13 @@
         '<path d="M18 6L6 18M6 6l12 12"/>' +
         "</svg>";
 
+    const SVG_SHIELD =
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>' +
+        '<path d="M12 8v4"/>' +
+        '<path d="M12 16h.01"/>' +
+        "</svg>";
+
     function setSidebarCollapsed(collapsed) {
         appShell.classList.toggle("sidebar-collapsed", collapsed);
         collapseSidebarBtn.setAttribute("aria-expanded", String(!collapsed));
@@ -440,8 +447,11 @@
         copyBtn.innerHTML = `${SVG_COPY}<span>Copy</span>`;
 
         actions.appendChild(copyBtn);
+        const hitlEl = document.createElement("div");
+
         body.appendChild(warningsEl);
         body.appendChild(traceEl);
+        body.appendChild(hitlEl);
         body.appendChild(card);
         body.appendChild(actions);
 
@@ -451,7 +461,7 @@
         messagesEl.appendChild(row);
         scrollToBottom();
 
-        return { warningsEl, traceEl, card, actions, copyBtn };
+        return { warningsEl, traceEl, hitlEl, card, actions, copyBtn };
     }
 
     function renderStoredAssistantMessage(content) {
@@ -633,6 +643,229 @@
         }
     }
 
+    function renderHitlCard(threadId, actions, shell) {
+        const card = document.createElement("div");
+        card.className = "hitl-card";
+
+        const itemsHtml = (Array.isArray(actions) ? actions : [])
+            .map((act) => {
+                const server = escapeHtml(act.mcp_server_name || act.server_name || "MCP Server");
+                const tool = escapeHtml(act.mcp_tool_name || act.name || act.tool_name || "tool");
+                const reason = act.reason ? ` <span class="mcp-pill transport">${escapeHtml(act.reason)}</span>` : "";
+                const argsStr = escapeHtml(JSON.stringify(act.args || {}, null, 2));
+                return (
+                    `<div class="hitl-action-item">` +
+                    `<div class="hitl-action-meta">${server} &middot; ${tool}${reason}</div>` +
+                    `<pre class="hitl-action-args">${argsStr}</pre>` +
+                    `</div>`
+                );
+            })
+            .join("");
+
+        card.innerHTML =
+            `<div class="hitl-head">${SVG_SHIELD}<span>Approval required for sensitive MCP tool call</span></div>` +
+            `<p class="hitl-sub">Review the tool name and arguments below before allowing execution.</p>` +
+            itemsHtml +
+            `<div class="hitl-buttons">` +
+            `<button type="button" class="hitl-btn approve" data-decision="approve">Approve &amp; Run</button>` +
+            `<button type="button" class="hitl-btn deny" data-decision="deny">Deny</button>` +
+            `</div>` +
+            `<div class="hitl-status-note" hidden></div>`;
+
+        const buttons = card.querySelectorAll(".hitl-btn");
+        buttons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const decision = btn.dataset.decision;
+                respondToHitl(threadId, decision, card, shell);
+            });
+        });
+
+        shell.hitlEl.appendChild(card);
+        scrollToBottom();
+    }
+
+    async function consumeAssistantStream(response, shell, streamCtx) {
+        const traceLabel = shell.traceEl.querySelector(".trace-label");
+        const tracePulse = shell.traceEl.querySelector(".tool-pulse");
+        const traceSteps = shell.traceEl.querySelector(".tool-steps");
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const parts = buffer.split("\n\n");
+            buffer = parts.pop() || "";
+
+            for (const chunk of parts) {
+                if (!chunk.startsWith("data: ")) continue;
+                const evt = JSON.parse(chunk.slice(6));
+
+                if (evt.type === "meta") {
+                    if (evt.thread_id && evt.thread_id !== state.activeThreadId) {
+                        state.activeThreadId = evt.thread_id;
+                    }
+                    if (Array.isArray(evt.warnings)) {
+                        for (const warn of evt.warnings) {
+                            const bar = document.createElement("div");
+                            bar.className = "warning-bar";
+                            bar.textContent = warn;
+                            shell.warningsEl.appendChild(bar);
+                        }
+                    }
+                } else if (evt.type === "tool_start") {
+                    streamCtx.usedTools = true;
+                    shell.traceEl.hidden = false;
+                    shell.traceEl.open = true;
+                    traceLabel.textContent = `Using ${evt.label}...`;
+                    const step = document.createElement("div");
+                    step.className = "tool-step";
+                    step.innerHTML =
+                        `<strong>${escapeHtml(evt.label)}</strong>` +
+                        (evt.detail ? ` — ${escapeHtml(evt.detail)}` : "");
+                    traceSteps.appendChild(step);
+                    scrollToBottom();
+                } else if (evt.type === "tool_end") {
+                    const step = document.createElement("div");
+                    step.className = "tool-step";
+                    step.innerHTML = `Completed <strong>${escapeHtml(evt.label)}</strong>`;
+
+                    if (Array.isArray(evt.sources) && evt.sources.length > 0) {
+                        const sourcesWrap = document.createElement("div");
+                        sourcesWrap.className = "tool-sources";
+                        if (evt.source_kind === "web") {
+                            for (const src of evt.sources) {
+                                const a = document.createElement("a");
+                                a.className = "source-pill";
+                                a.href = sanitizeUrl(src.url);
+                                a.target = "_blank";
+                                a.rel = "noopener noreferrer";
+                                a.textContent = src.domain || src.title;
+                                sourcesWrap.appendChild(a);
+                            }
+                        } else if (evt.source_kind === "rag") {
+                            for (const src of evt.sources) {
+                                const span = document.createElement("span");
+                                span.className = "source-pill";
+                                span.textContent = `${src.source} · p.${src.page}`;
+                                sourcesWrap.appendChild(span);
+                            }
+                        }
+                        step.appendChild(sourcesWrap);
+                    }
+                    traceSteps.appendChild(step);
+                    scrollToBottom();
+                } else if (evt.type === "hitl_required") {
+                    streamCtx.interrupted = true;
+                    if (streamCtx.usedTools) {
+                        tracePulse.classList.remove("running");
+                        traceLabel.textContent = "Awaiting approval";
+                    }
+                    if (!streamCtx.fullText.trim()) {
+                        shell.card.textContent = "Paused for your approval before running a sensitive MCP tool.";
+                    }
+                    renderHitlCard(evt.thread_id || state.activeThreadId, evt.actions || [], shell);
+                } else if (evt.type === "token") {
+                    streamCtx.fullText += evt.text;
+                    shell.card.innerHTML = renderMarkdown(streamCtx.fullText);
+                    bindCopyHandlers(shell.card);
+                    scrollToBottom();
+                } else if (evt.type === "done") {
+                    if (streamCtx.interrupted) {
+                        return;
+                    }
+                    if (streamCtx.usedTools) {
+                        tracePulse.classList.remove("running");
+                        tracePulse.classList.add("done");
+                        traceLabel.textContent = "Tools completed";
+                        shell.traceEl.open = false;
+                    }
+                    if (!streamCtx.fullText.trim()) {
+                        shell.card.textContent = "No response was generated.";
+                    }
+                } else if (evt.type === "error") {
+                    throw new Error(evt.message || "Streaming error.");
+                }
+            }
+        }
+    }
+
+    function finalizeAssistantActions(shell, streamCtx) {
+        if (streamCtx.interrupted) return;
+        shell.actions.hidden = false;
+        const copyHandler = async () => {
+            await navigator.clipboard.writeText(streamCtx.fullText);
+            shell.copyBtn.innerHTML = `${SVG_CHECK}<span>Copied</span>`;
+            setTimeout(() => {
+                shell.copyBtn.innerHTML = `${SVG_COPY}<span>Copy</span>`;
+            }, 1500);
+        };
+        shell.copyBtn.onclick = copyHandler;
+    }
+
+    async function refreshThreadSidebar() {
+        const tRes = await authFetch("/api/threads");
+        const tData = await tRes.json();
+        state.threads = tData.threads || state.threads;
+        renderThreads();
+        updateHeaderTitle();
+    }
+
+    async function respondToHitl(threadId, decision, cardEl, shell) {
+        if (state.isStreaming) return;
+        const buttons = cardEl.querySelectorAll(".hitl-btn");
+        const noteEl = cardEl.querySelector(".hitl-status-note");
+        buttons.forEach((btn) => { btn.disabled = true; });
+        if (noteEl) {
+            noteEl.hidden = false;
+            noteEl.textContent = decision === "approve" ? "Approved — executing tool..." : "Denied — notifying assistant...";
+        }
+
+        state.isStreaming = true;
+        sendBtn.disabled = true;
+        shell.card.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+
+        const streamCtx = { fullText: "", usedTools: true, interrupted: false };
+        const tracePulse = shell.traceEl.querySelector(".tool-pulse");
+        const traceLabel = shell.traceEl.querySelector(".trace-label");
+        if (tracePulse) tracePulse.classList.add("running");
+
+        try {
+            const response = await authFetch("/api/chat/hitl/respond", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ thread_id: threadId, decision }),
+            });
+
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({ detail: "Approval request failed." }));
+                throw new Error(err.detail || "Approval request failed.");
+            }
+
+            cardEl.classList.add(decision === "approve" ? "resolved-approve" : "resolved-deny");
+            if (noteEl) {
+                noteEl.textContent = decision === "approve" ? "Approved by you." : "Denied by you.";
+            }
+
+            await consumeAssistantStream(response, shell, streamCtx);
+            finalizeAssistantActions(shell, streamCtx);
+            await refreshThreadSidebar();
+        } catch (error) {
+            shell.card.textContent = `Error: ${error.message}`;
+            if (tracePulse) tracePulse.classList.remove("running");
+            if (traceLabel) traceLabel.textContent = "Tool execution interrupted";
+            if (noteEl) noteEl.textContent = `Error: ${error.message}`;
+        } finally {
+            state.isStreaming = false;
+            sendBtn.disabled = false;
+            scrollToBottom();
+        }
+    }
+
     async function sendMessage(overrideText = null) {
         if (state.isStreaming) return;
         const text = (overrideText !== null ? overrideText : promptInput.value).trim();
@@ -671,9 +904,8 @@
         sendBtn.disabled = true;
 
         const shell = createAssistantMessageShell();
-        const traceLabel = shell.traceEl.querySelector(".trace-label");
         const tracePulse = shell.traceEl.querySelector(".tool-pulse");
-        const traceSteps = shell.traceEl.querySelector(".tool-steps");
+        const traceLabel = shell.traceEl.querySelector(".trace-label");
 
         const formData = new FormData();
         formData.append("thread_id", state.activeThreadId);
@@ -682,8 +914,7 @@
             formData.append("files", file);
         }
 
-        let fullText = "";
-        let usedTools = false;
+        const streamCtx = { fullText: "", usedTools: false, interrupted: false };
 
         try {
             const response = await authFetch("/api/chat/stream", {
@@ -696,114 +927,12 @@
                 throw new Error(err.detail || "Request failed.");
             }
 
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = "";
-
-            while (true) {
-                const { value, done } = await reader.read();
-                if (done) break;
-                buffer += decoder.decode(value, { stream: true });
-
-                const parts = buffer.split("\n\n");
-                buffer = parts.pop() || "";
-
-                for (const chunk of parts) {
-                    if (!chunk.startsWith("data: ")) continue;
-                    const evt = JSON.parse(chunk.slice(6));
-
-                    if (evt.type === "meta") {
-                        if (evt.thread_id && evt.thread_id !== state.activeThreadId) {
-                            state.activeThreadId = evt.thread_id;
-                        }
-                        if (Array.isArray(evt.warnings)) {
-                            for (const warn of evt.warnings) {
-                                const bar = document.createElement("div");
-                                bar.className = "warning-bar";
-                                bar.textContent = warn;
-                                shell.warningsEl.appendChild(bar);
-                            }
-                        }
-                    } else if (evt.type === "tool_start") {
-                        usedTools = true;
-                        shell.traceEl.hidden = false;
-                        shell.traceEl.open = true;
-                        traceLabel.textContent = `Using ${evt.label}...`;
-                        const step = document.createElement("div");
-                        step.className = "tool-step";
-                        step.innerHTML =
-                            `<strong>${escapeHtml(evt.label)}</strong>` +
-                            (evt.detail ? ` — ${escapeHtml(evt.detail)}` : "");
-                        traceSteps.appendChild(step);
-                        scrollToBottom();
-                    } else if (evt.type === "tool_end") {
-                        const step = document.createElement("div");
-                        step.className = "tool-step";
-                        step.innerHTML = `Completed <strong>${escapeHtml(evt.label)}</strong>`;
-
-                        if (Array.isArray(evt.sources) && evt.sources.length > 0) {
-                            const sourcesWrap = document.createElement("div");
-                            sourcesWrap.className = "tool-sources";
-                            if (evt.source_kind === "web") {
-                                for (const src of evt.sources) {
-                                    const a = document.createElement("a");
-                                    a.className = "source-pill";
-                                    a.href = sanitizeUrl(src.url);
-                                    a.target = "_blank";
-                                    a.rel = "noopener noreferrer";
-                                    a.textContent = src.domain || src.title;
-                                    sourcesWrap.appendChild(a);
-                                }
-                            } else if (evt.source_kind === "rag") {
-                                for (const src of evt.sources) {
-                                    const span = document.createElement("span");
-                                    span.className = "source-pill";
-                                    span.textContent = `${src.source} · p.${src.page}`;
-                                    sourcesWrap.appendChild(span);
-                                }
-                            }
-                            step.appendChild(sourcesWrap);
-                        }
-                        traceSteps.appendChild(step);
-                        scrollToBottom();
-                    } else if (evt.type === "token") {
-                        fullText += evt.text;
-                        shell.card.innerHTML = renderMarkdown(fullText);
-                        bindCopyHandlers(shell.card);
-                        scrollToBottom();
-                    } else if (evt.type === "done") {
-                        if (usedTools) {
-                            tracePulse.classList.remove("running");
-                            tracePulse.classList.add("done");
-                            traceLabel.textContent = "Tools completed";
-                            shell.traceEl.open = false;
-                        }
-                        if (!fullText.trim()) {
-                            shell.card.textContent = "No response was generated.";
-                        }
-                    } else if (evt.type === "error") {
-                        throw new Error(evt.message || "Streaming error.");
-                    }
-                }
-            }
-
-            shell.actions.hidden = false;
-            shell.copyBtn.addEventListener("click", async () => {
-                await navigator.clipboard.writeText(fullText);
-                shell.copyBtn.innerHTML = `${SVG_CHECK}<span>Copied</span>`;
-                setTimeout(() => {
-                    shell.copyBtn.innerHTML = `${SVG_COPY}<span>Copy</span>`;
-                }, 1500);
-            });
-
-            const tRes = await authFetch("/api/threads");
-            const tData = await tRes.json();
-            state.threads = tData.threads || state.threads;
-            renderThreads();
-            updateHeaderTitle();
+            await consumeAssistantStream(response, shell, streamCtx);
+            finalizeAssistantActions(shell, streamCtx);
+            await refreshThreadSidebar();
         } catch (error) {
             shell.card.textContent = `Error: ${error.message}`;
-            if (usedTools) {
+            if (streamCtx.usedTools) {
                 tracePulse.classList.remove("running");
                 traceLabel.textContent = "Tool execution interrupted";
             }
@@ -895,6 +1024,32 @@
         .then(() => fetchThreads())
         .catch(() => { });
 })();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

@@ -1,7 +1,7 @@
 :root {
-    /* 
+    /* =========================================================
      1. ATTACHED BRAND PALETTE
-       */
+     ========================================================= */
     --seedling: #FAF5E9;
     /* Warm ivory cream */
     --sow: #392525;
@@ -21,9 +21,9 @@
     --pebble: #7E7B62;
     /* Warm olive grey */
 
-    /*  
+    /* =========================================================
      2. SEMANTIC TOKENS & ELEVATION
-       */
+     ========================================================= */
     --sidebar-w: 274px;
     --sidebar-w-collapsed: 68px;
 
@@ -101,6 +101,7 @@ body {
     display: none;
 }
 
+/* Centralized SVG symbol sprite */
 .svg-sprite {
     position: absolute;
     width: 0;
@@ -116,7 +117,7 @@ body {
     transition: transform var(--dur-med) var(--ease), filter var(--dur-med) var(--ease);
 }
 
-
+/* Engraved bevel polarity defaults (dark badge backgrounds) */
 .sp-shadow {
     stroke: var(--sp-shadow-color, rgba(18, 10, 10, 0.56));
 }
@@ -135,9 +136,9 @@ body {
     background: var(--sidebar-bg-top);
 }
 
-/* 
+/* =========================================================
    3. SIDEBAR — ELEVATED LIGHT SURFACE + COLLAPSIBLE RAIL
-    */
+   ========================================================= */
 .sidebar {
     position: relative;
     z-index: 20;
@@ -692,9 +693,9 @@ body {
     color: var(--sow);
 }
 
-/* 
+/* =========================================================
    4. COLLAPSED ICON-RAIL STATE (Desktop only — zero display:none flicker)
-    */
+   ========================================================= */
 @media (min-width: 861px) {
     .app-shell.sidebar-collapsed .sidebar {
         width: var(--sidebar-w-collapsed);
@@ -826,9 +827,9 @@ body {
     }
 }
 
-/* 
+/* =========================================================
    5. MAIN WORKSPACE (Flex tracks sidebar width smoothly at 60fps)
-    */
+   ========================================================= */
 .main-panel {
     position: relative;
     z-index: 10;
@@ -957,9 +958,9 @@ body {
     border-radius: 999px;
 }
 
-/* 
+/* =========================================================
    6. WELCOME EMPTY STATE
-    */
+   ========================================================= */
 .welcome {
     max-width: 740px;
     margin: 0 auto;
@@ -1101,9 +1102,9 @@ body {
     line-height: 1.48;
 }
 
-/* 
+/* =========================================================
    7. MESSAGES & CARDS
-    */
+   ========================================================= */
 .messages {
     max-width: 810px;
     margin: 0 auto;
@@ -1501,9 +1502,9 @@ body {
     }
 }
 
-/* 
+/* =========================================================
    8. FLOATING GLASS COMPOSER
-    */
+   ========================================================= */
 .composer-wrap {
     flex-shrink: 0;
     padding: 8px 26px 14px;
@@ -1615,9 +1616,9 @@ body {
     color: rgba(250, 245, 233, 0.66);
 }
 
-/* 
+/* =========================================================
    9. MODALS
-    */
+   ========================================================= */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -1727,9 +1728,9 @@ body {
     background: var(--terracotta);
 }
 
-/* 
+/* =========================================================
    10. MOBILE RESPONSIVE
-    */
+   ========================================================= */
 .sidebar-backdrop {
     display: none;
 }
@@ -1787,9 +1788,9 @@ body {
     }
 }
 
-/* 
+/* =========================================================
    11. REDUCED MOTION ACCESSIBILITY
-    */
+   ========================================================= */
 @media (prefers-reduced-motion: reduce) {
 
     *,
@@ -1801,7 +1802,6 @@ body {
         scroll-behavior: auto !important;
     }
 }
-
 
 
 /* Sidebar authenticated user row */
@@ -1833,6 +1833,7 @@ body {
     color: var(--seedling);
     font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.02em;
 }
 
 .user-meta {
@@ -1841,6 +1842,8 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    opacity: 1;
+    visibility: visible;
     transition: opacity 190ms var(--ease) 140ms, visibility 0s linear 0s;
 }
 
@@ -1881,3 +1884,678 @@ body {
         display: none;
     }
 }
+
+/* ============================================================================
+   MCP Servers Sidebar Button
+   ============================================================================ */
+.mcp-nav-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--sidebar-border);
+    background: var(--sidebar-surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--sow);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--shadow-xs);
+    transition:
+        background var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease),
+        transform var(--dur-fast) var(--ease);
+}
+
+.mcp-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(104, 50, 38, 0.24);
+    transform: translateY(-1px);
+}
+
+.mcp-nav-btn svg {
+    flex-shrink: 0;
+    color: var(--redwood);
+}
+
+.mcp-nav-label {
+    flex: 1;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mcp-count-badge {
+    flex-shrink: 0;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--foliage);
+    color: var(--seedling);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+@media (min-width: 861px) {
+    .app-shell.sidebar-collapsed .mcp-nav-btn {
+        justify-content: center;
+        padding: 8px 0;
+        gap: 0;
+    }
+
+    .app-shell.sidebar-collapsed .mcp-nav-label {
+        display: none;
+    }
+
+    .app-shell.sidebar-collapsed .mcp-count-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 16px;
+        height: 16px;
+        font-size: 9.5px;
+    }
+}
+
+/* ============================================================================
+   MCP Management Drawer
+   ============================================================================ */
+.mcp-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(57, 37, 37, 0.34);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.mcp-drawer {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 65;
+    width: min(500px, calc(100vw - 24px));
+    display: flex;
+    flex-direction: column;
+    padding: 20px 20px 18px;
+    border-radius: 20px;
+    background:
+        linear-gradient(145deg,
+            rgba(250, 245, 233, 0.96) 0%,
+            rgba(243, 235, 217, 0.95) 55%,
+            rgba(234, 224, 204, 0.96) 100%);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(57, 37, 37, 0.14);
+    box-shadow: 0 24px 64px rgba(57, 37, 37, 0.24);
+    color: var(--sow);
+    overflow: hidden;
+}
+
+.mcp-drawer[hidden],
+.mcp-backdrop[hidden] {
+    display: none;
+}
+
+.mcp-drawer-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(57, 37, 37, 0.1);
+}
+
+.mcp-drawer-head h2 {
+    margin: 0;
+    font-family: "Newsreader", Georgia, serif;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--sow);
+}
+
+.mcp-drawer-sub {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sidebar-muted);
+}
+
+.mcp-drawer-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.mcp-alert {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    border: 1px solid rgba(104, 50, 38, 0.22);
+    background: rgba(178, 93, 62, 0.1);
+    color: var(--redwood);
+}
+
+.mcp-alert.error {
+    border-color: rgba(162, 46, 36, 0.28);
+    background: rgba(162, 46, 36, 0.08);
+    color: #7d2219;
+}
+
+.mcp-alert.success {
+    border-color: rgba(62, 71, 52, 0.24);
+    background: rgba(62, 71, 52, 0.09);
+    color: var(--foliage);
+}
+
+.mcp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(57, 37, 37, 0.16);
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--sow);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.mcp-btn:hover {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(57, 37, 37, 0.28);
+}
+
+.mcp-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.mcp-btn.primary {
+    background: var(--sow);
+    border-color: var(--sow);
+    color: var(--seedling);
+}
+
+.mcp-btn.primary:hover {
+    background: var(--redwood);
+    border-color: var(--redwood);
+}
+
+.mcp-btn.danger {
+    color: #8c2d23;
+    border-color: rgba(140, 45, 35, 0.24);
+    background: rgba(140, 45, 35, 0.06);
+}
+
+.mcp-btn.danger:hover {
+    background: rgba(140, 45, 35, 0.12);
+}
+
+.mcp-form-wrap {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid rgba(57, 37, 37, 0.12);
+}
+
+.mcp-form-title {
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sow);
+}
+
+.mcp-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mcp-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.mcp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mcp-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sidebar-muted);
+}
+
+.mcp-field input,
+.mcp-field select,
+.mcp-field textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(57, 37, 37, 0.18);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--sow);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.mcp-field textarea {
+    resize: vertical;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+}
+
+.mcp-field input:focus,
+.mcp-field select:focus,
+.mcp-field textarea:focus {
+    border-color: var(--terracotta);
+    box-shadow: 0 0 0 3px rgba(178, 93, 62, 0.14);
+}
+
+.mcp-hint {
+    margin: 0 0 6px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--sidebar-muted);
+}
+
+.mcp-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--sow);
+    cursor: pointer;
+}
+
+.mcp-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.mcp-server-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 14px;
+    padding-right: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mcp-empty {
+    padding: 28px 16px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--sidebar-muted);
+    border-radius: 14px;
+    border: 1px dashed rgba(57, 37, 37, 0.18);
+    background: rgba(255, 255, 255, 0.34);
+}
+
+.mcp-server-card {
+    padding: 13px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(57, 37, 37, 0.12);
+    box-shadow: 0 6px 18px rgba(57, 37, 37, 0.05);
+}
+
+.mcp-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mcp-card-title-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mcp-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--mist);
+}
+
+.mcp-status-dot.connected {
+    background: #3e7a48;
+    box-shadow: 0 0 0 3px rgba(62, 122, 72, 0.18);
+}
+
+.mcp-status-dot.error {
+    background: #b83d30;
+    box-shadow: 0 0 0 3px rgba(184, 61, 48, 0.16);
+}
+
+.mcp-status-dot.disconnected {
+    background: var(--pebble);
+}
+
+.mcp-card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sow);
+}
+
+.mcp-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.mcp-pill.global {
+    background: rgba(114, 131, 131, 0.18);
+    color: #394848;
+}
+
+.mcp-pill.private {
+    background: rgba(178, 93, 62, 0.14);
+    color: var(--redwood);
+}
+
+.mcp-pill.transport {
+    background: rgba(57, 37, 37, 0.08);
+    color: var(--sidebar-muted);
+}
+
+.mcp-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--sidebar-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.mcp-card-sub {
+    margin-top: 5px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    color: var(--sidebar-muted);
+    word-break: break-all;
+}
+
+.mcp-card-error {
+    margin-top: 7px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: rgba(162, 46, 36, 0.08);
+    border: 1px solid rgba(162, 46, 36, 0.2);
+    color: #7d2219;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.mcp-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.mcp-tools-panel {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(57, 37, 37, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mcp-tool-empty {
+    font-size: 11.5px;
+    color: var(--sidebar-muted);
+}
+
+.mcp-tool-row {
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(250, 245, 233, 0.72);
+    border: 1px solid rgba(57, 37, 37, 0.1);
+}
+
+.mcp-tool-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mcp-tool-name {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--sow);
+}
+
+.mcp-tool-toggles {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--sidebar-muted);
+}
+
+.mcp-tool-toggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.mcp-tool-desc {
+    margin-top: 4px;
+    font-size: 11.5px;
+    line-height: 1.42;
+    color: var(--sidebar-muted);
+}
+
+.mcp-schema-details {
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--redwood);
+}
+
+.mcp-schema-details summary {
+    cursor: pointer;
+    user-select: none;
+}
+
+.mcp-schema-details pre {
+    margin: 6px 0 0;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(57, 37, 37, 0.06);
+    color: var(--sow);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    overflow-x: auto;
+    max-height: 180px;
+}
+
+/* ============================================================================
+   Human-in-the-Loop (HITL) Confirmation Card
+   ============================================================================ */
+.hitl-card {
+    margin: 10px 0 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(250, 245, 233, 0.12);
+    border: 1px solid rgba(227, 232, 144, 0.36);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #faf5e9;
+    box-shadow: 0 10px 26px rgba(18, 12, 12, 0.22);
+}
+
+.hitl-card.resolved-approve {
+    border-color: rgba(145, 206, 152, 0.42);
+    background: rgba(62, 122, 72, 0.16);
+}
+
+.hitl-card.resolved-deny {
+    border-color: rgba(235, 140, 124, 0.38);
+    background: rgba(162, 46, 36, 0.16);
+}
+
+.hitl-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sprout);
+}
+
+.hitl-sub {
+    margin: 4px 0 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: rgba(250, 245, 233, 0.84);
+}
+
+.hitl-action-item {
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: rgba(24, 16, 16, 0.32);
+    border: 1px solid rgba(250, 245, 233, 0.12);
+}
+
+.hitl-action-meta {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #faf5e9;
+}
+
+.hitl-action-args {
+    margin: 6px 0 0;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: rgba(0, 0, 0, 0.25);
+    color: rgba(250, 245, 233, 0.9);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-x: auto;
+    max-height: 160px;
+}
+
+.hitl-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.hitl-btn {
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+
+.hitl-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.hitl-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.hitl-btn.approve {
+    background: var(--sprout);
+    color: var(--sow);
+}
+
+.hitl-btn.approve:hover:not(:disabled) {
+    background: #edf1a8;
+}
+
+.hitl-btn.deny {
+    background: rgba(250, 245, 233, 0.1);
+    border-color: rgba(250, 245, 233, 0.26);
+    color: #faf5e9;
+}
+
+.hitl-btn.deny:hover:not(:disabled) {
+    background: rgba(184, 61, 48, 0.28);
+    border-color: rgba(235, 140, 124, 0.45);
+}
+
+.hitl-status-note {
+    margin-top: 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: rgba(250, 245, 233, 0.9);
+}
+
+@media (max-width: 640px) {
+    .mcp-field-row {
+        grid-template-columns: 1fr;
+    }
+
+    .mcp-drawer {
+        top: 8px;
+        right: 8px;
+        bottom: 8px;
+        left: 8px;
+        width: auto;
+    }
+}
+
+
+
+
+

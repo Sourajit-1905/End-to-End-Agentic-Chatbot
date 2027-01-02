@@ -141,6 +141,15 @@
             <nav class="thread-list" id="threadList" aria-label="Conversation history"></nav>
 
             <div class="sidebar-footer">
+                <button type="button" class="mcp-nav-btn" id="openMcpBtn" data-tooltip="MCP Servers"
+                    aria-label="Manage MCP Servers">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                        stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2v4M8 2v4M6 6h12v4a6 6 0 0 1-12 0V6zM12 16v6" />
+                    </svg>
+                    <span class="mcp-nav-label">MCP Servers</span>
+                    <span class="mcp-count-badge" id="mcpActiveCount" hidden></span>
+                </button>
                 <div class="user-row" id="userRow">
                     <div class="user-avatar" id="userAvatar" data-tooltip="Account">U</div>
                     <div class="user-meta">
@@ -347,7 +356,92 @@
         </div>
     </div>
 
+    <!-- MCP Servers Management Drawer -->
+    <div class="mcp-backdrop" id="mcpBackdrop" hidden></div>
+    <aside class="mcp-drawer" id="mcpDrawer" role="dialog" aria-modal="true" aria-labelledby="mcpDrawerTitle" hidden>
+        <div class="mcp-drawer-head">
+            <div>
+                <h2 id="mcpDrawerTitle">MCP Servers</h2>
+                <p class="mcp-drawer-sub">Connect external Model Context Protocol servers to extend your agent with
+                    dynamic tools.</p>
+            </div>
+            <div class="mcp-drawer-head-actions">
+                <button type="button" class="mcp-btn primary" id="mcpAddToggleBtn">+ Add server</button>
+                <button type="button" class="icon-btn" id="mcpCloseBtn" title="Close" aria-label="Close MCP panel">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="mcp-alert" id="mcpAlert" role="alert" hidden></div>
+
+        <div class="mcp-form-wrap" id="mcpFormWrap" hidden>
+            <div class="mcp-form-title" id="mcpFormTitle">Add MCP server</div>
+            <form id="mcpForm" class="mcp-form" novalidate>
+                <div class="mcp-field-row">
+                    <div class="mcp-field">
+                        <label for="mcpNameInput">Server name</label>
+                        <input type="text" id="mcpNameInput" placeholder="e.g. Workspace Demo MCP" required />
+                    </div>
+                    <div class="mcp-field">
+                        <label for="mcpTransportSelect">Transport</label>
+                        <select id="mcpTransportSelect">
+                            <option value="streamable_http">Streamable HTTP (Remote)</option>
+                            <option value="stdio">stdio (Local only)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="mcpHttpFields">
+                    <div class="mcp-field">
+                        <label for="mcpUrlInput">Server URL</label>
+                        <input type="url" id="mcpUrlInput" placeholder="https://your-mcp-server.example.com/mcp" />
+                    </div>
+                    <div class="mcp-field">
+                        <label for="mcpHeadersInput">Headers (optional, encrypted at rest, one per line)</label>
+                        <textarea id="mcpHeadersInput" rows="2"
+                            placeholder="Authorization=Bearer YOUR_TOKEN"></textarea>
+                    </div>
+                </div>
+
+                <div id="mcpStdioFields" hidden>
+                    <p class="mcp-hint" id="mcpStdioNote"></p>
+                    <div class="mcp-field-row">
+                        <div class="mcp-field">
+                            <label for="mcpCommandInput">Command</label>
+                            <input type="text" id="mcpCommandInput" placeholder="python" value="python" />
+                        </div>
+                        <div class="mcp-field">
+                            <label for="mcpArgsInput">Arguments</label>
+                            <input type="text" id="mcpArgsInput" placeholder="mcp_demo_server.py" />
+                        </div>
+                    </div>
+                    <div class="mcp-field">
+                        <label for="mcpEnvInput">Environment variables (optional, encrypted, one per line)</label>
+                        <textarea id="mcpEnvInput" rows="2" placeholder="API_KEY=your_value"></textarea>
+                    </div>
+                </div>
+
+                <label class="mcp-checkbox-row">
+                    <input type="checkbox" id="mcpApprovalAllInput" />
+                    <span>Require Human-in-the-Loop approval for all tools on this server</span>
+                </label>
+
+                <div class="mcp-form-actions">
+                    <button type="button" class="btn-secondary" id="mcpCancelFormBtn">Cancel</button>
+                    <button type="submit" class="btn-primary" id="mcpSaveBtn">Add server</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="mcp-server-list" id="mcpServerList"></div>
+    </aside>
+
     <script src="/static/app.js"></script>
+    <script src="/static/mcp.js"></script>
 </body>
 
 </html>
